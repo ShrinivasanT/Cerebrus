@@ -1,0 +1,23 @@
+[project]
+name = "channel-gateway"
+version = "0.1.0"
+description = "Runs chat channel adapters: receives messages, sends the agent's replies"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "cb-common",
+    "cb-channels",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "httpx>=0.27",
+]
+
+[build-system]
+requires = ["uv_build>=0.8,<1.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "channel_gateway"
+
+[tool.uv.sources]
+cb-common = { workspace = true }
+cb-channels = { workspace = true }

@@ -1,0 +1,27 @@
+[project]
+name = "event-receiver"
+version = "0.1.0"
+description = "Public webhook endpoint: verify, dedupe, publish to RabbitMQ"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "cb-channels",
+    "cb-common",
+    "cb-connectors",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy[asyncio]>=2.0.30",
+    "asyncpg>=0.29",
+    "slowapi>=0.1.9",
+]
+
+[build-system]
+requires = ["uv_build>=0.8,<1.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "event_receiver"
+
+[tool.uv.sources]
+cb-channels = { workspace = true }
+cb-common = { workspace = true }
+cb-connectors = { workspace = true }

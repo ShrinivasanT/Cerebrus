@@ -1,0 +1,398 @@
+{
+  "rabbit_version": "4",
+  "vhosts": [
+    {
+      "name": "/"
+    }
+  ],
+  "users": [
+    {
+      "name": "__RABBITMQ_USER__",
+      "password": "__RABBITMQ_PASSWORD__",
+      "tags": [
+        "administrator"
+      ]
+    }
+  ],
+  "permissions": [
+    {
+      "user": "__RABBITMQ_USER__",
+      "vhost": "/",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    }
+  ],
+  "queues": [
+    {
+      "name": "inbound_messages",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "cb.dlx"
+      },
+      "vhost": "/"
+    },
+    {
+      "name": "inbound_messages.dlq",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "vhost": "/"
+    },
+    {
+      "name": "inbound_messages.retry.1",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-message-ttl": 1000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "inbound_messages"
+      },
+      "vhost": "/"
+    },
+    {
+      "name": "inbound_messages.retry.2",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-message-ttl": 3000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "inbound_messages"
+      },
+      "vhost": "/"
+    },
+    {
+      "name": "inbound_messages.retry.3",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-message-ttl": 9000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "inbound_messages"
+      },
+      "vhost": "/"
+    },
+    {
+      "name": "ingestion_jobs",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "cb.dlx"
+      },
+      "vhost": "/"
+    },
+    {
+      "name": "ingestion_jobs.dlq",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "vhost": "/"
+    },
+    {
+      "name": "ingestion_jobs.retry.1",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-message-ttl": 1000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "ingestion_jobs"
+      },
+      "vhost": "/"
+    },
+    {
+      "name": "ingestion_jobs.retry.2",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-message-ttl": 3000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "ingestion_jobs"
+      },
+      "vhost": "/"
+    },
+    {
+      "name": "ingestion_jobs.retry.3",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-message-ttl": 9000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "ingestion_jobs"
+      },
+      "vhost": "/"
+    },
+    {
+      "name": "outbound_replies",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "cb.dlx"
+      },
+      "vhost": "/"
+    },
+    {
+      "name": "outbound_replies.dlq",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "vhost": "/"
+    },
+    {
+      "name": "outbound_replies.retry.1",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-message-ttl": 1000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "outbound_replies"
+      },
+      "vhost": "/"
+    },
+    {
+      "name": "outbound_replies.retry.2",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-message-ttl": 3000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "outbound_replies"
+      },
+      "vhost": "/"
+    },
+    {
+      "name": "outbound_replies.retry.3",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-message-ttl": 9000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "outbound_replies"
+      },
+      "vhost": "/"
+    },
+    {
+      "name": "smoke_checks",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "cb.dlx"
+      },
+      "vhost": "/"
+    },
+    {
+      "name": "smoke_checks.dlq",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "vhost": "/"
+    },
+    {
+      "name": "smoke_checks.retry.1",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-message-ttl": 1000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "smoke_checks"
+      },
+      "vhost": "/"
+    },
+    {
+      "name": "smoke_checks.retry.2",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-message-ttl": 3000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "smoke_checks"
+      },
+      "vhost": "/"
+    },
+    {
+      "name": "smoke_checks.retry.3",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-message-ttl": 9000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "smoke_checks"
+      },
+      "vhost": "/"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "cb.dlx",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {},
+      "vhost": "/"
+    },
+    {
+      "name": "cb.retry",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {},
+      "vhost": "/"
+    }
+  ],
+  "bindings": [
+    {
+      "source": "cb.dlx",
+      "destination": "inbound_messages.dlq",
+      "destination_type": "queue",
+      "routing_key": "inbound_messages",
+      "arguments": {},
+      "vhost": "/"
+    },
+    {
+      "source": "cb.retry",
+      "destination": "inbound_messages.retry.1",
+      "destination_type": "queue",
+      "routing_key": "inbound_messages.retry.1",
+      "arguments": {},
+      "vhost": "/"
+    },
+    {
+      "source": "cb.retry",
+      "destination": "inbound_messages.retry.2",
+      "destination_type": "queue",
+      "routing_key": "inbound_messages.retry.2",
+      "arguments": {},
+      "vhost": "/"
+    },
+    {
+      "source": "cb.retry",
+      "destination": "inbound_messages.retry.3",
+      "destination_type": "queue",
+      "routing_key": "inbound_messages.retry.3",
+      "arguments": {},
+      "vhost": "/"
+    },
+    {
+      "source": "cb.dlx",
+      "destination": "ingestion_jobs.dlq",
+      "destination_type": "queue",
+      "routing_key": "ingestion_jobs",
+      "arguments": {},
+      "vhost": "/"
+    },
+    {
+      "source": "cb.retry",
+      "destination": "ingestion_jobs.retry.1",
+      "destination_type": "queue",
+      "routing_key": "ingestion_jobs.retry.1",
+      "arguments": {},
+      "vhost": "/"
+    },
+    {
+      "source": "cb.retry",
+      "destination": "ingestion_jobs.retry.2",
+      "destination_type": "queue",
+      "routing_key": "ingestion_jobs.retry.2",
+      "arguments": {},
+      "vhost": "/"
+    },
+    {
+      "source": "cb.retry",
+      "destination": "ingestion_jobs.retry.3",
+      "destination_type": "queue",
+      "routing_key": "ingestion_jobs.retry.3",
+      "arguments": {},
+      "vhost": "/"
+    },
+    {
+      "source": "cb.dlx",
+      "destination": "outbound_replies.dlq",
+      "destination_type": "queue",
+      "routing_key": "outbound_replies",
+      "arguments": {},
+      "vhost": "/"
+    },
+    {
+      "source": "cb.retry",
+      "destination": "outbound_replies.retry.1",
+      "destination_type": "queue",
+      "routing_key": "outbound_replies.retry.1",
+      "arguments": {},
+      "vhost": "/"
+    },
+    {
+      "source": "cb.retry",
+      "destination": "outbound_replies.retry.2",
+      "destination_type": "queue",
+      "routing_key": "outbound_replies.retry.2",
+      "arguments": {},
+      "vhost": "/"
+    },
+    {
+      "source": "cb.retry",
+      "destination": "outbound_replies.retry.3",
+      "destination_type": "queue",
+      "routing_key": "outbound_replies.retry.3",
+      "arguments": {},
+      "vhost": "/"
+    },
+    {
+      "source": "cb.dlx",
+      "destination": "smoke_checks.dlq",
+      "destination_type": "queue",
+      "routing_key": "smoke_checks",
+      "arguments": {},
+      "vhost": "/"
+    },
+    {
+      "source": "cb.retry",
+      "destination": "smoke_checks.retry.1",
+      "destination_type": "queue",
+      "routing_key": "smoke_checks.retry.1",
+      "arguments": {},
+      "vhost": "/"
+    },
+    {
+      "source": "cb.retry",
+      "destination": "smoke_checks.retry.2",
+      "destination_type": "queue",
+      "routing_key": "smoke_checks.retry.2",
+      "arguments": {},
+      "vhost": "/"
+    },
+    {
+      "source": "cb.retry",
+      "destination": "smoke_checks.retry.3",
+      "destination_type": "queue",
+      "routing_key": "smoke_checks.retry.3",
+      "arguments": {},
+      "vhost": "/"
+    }
+  ]
+}

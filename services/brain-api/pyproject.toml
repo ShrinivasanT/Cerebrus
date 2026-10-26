@@ -1,0 +1,27 @@
+[project]
+name = "brain-api"
+version = "0.1.0"
+description = "Internal permission-aware search API over the Company Brain"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "brain",
+    "cb-common",
+    "cb-policy",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy[asyncio]>=2.0.30",
+    "asyncpg>=0.29",
+    "httpx>=0.27",
+]
+
+[build-system]
+requires = ["uv_build>=0.8,<1.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "brain_api"
+
+[tool.uv.sources]
+brain = { workspace = true }
+cb-common = { workspace = true }
+cb-policy = { workspace = true }

@@ -1,0 +1,341 @@
+{
+  "domain": "demo.test",
+  "crawler_email": "crawler@demo.test",
+  "items": [
+    {
+      "id": "fld_engineering",
+      "name": "Engineering",
+      "mime_type": "application/vnd.google-apps.folder",
+      "parents": [],
+      "version": "1",
+      "modified_at": "2025-01-02T09:00:00Z",
+      "permissions": [
+        {
+          "type": "user",
+          "email": "owner@demo.test",
+          "role": "owner"
+        },
+        {
+          "type": "group",
+          "email": "eng@demo.test"
+        }
+      ]
+    },
+    {
+      "id": "fld_hr",
+      "name": "HR",
+      "mime_type": "application/vnd.google-apps.folder",
+      "parents": [],
+      "version": "1",
+      "modified_at": "2025-01-02T09:00:00Z",
+      "permissions": [
+        {
+          "type": "user",
+          "email": "owner@demo.test",
+          "role": "owner"
+        },
+        {
+          "type": "group",
+          "email": "hr@demo.test"
+        }
+      ]
+    },
+    {
+      "id": "fld_payroll",
+      "name": "Payroll",
+      "mime_type": "application/vnd.google-apps.folder",
+      "parents": [
+        "fld_hr"
+      ],
+      "version": "1",
+      "modified_at": "2025-01-02T09:00:00Z",
+      "permissions": [
+        {
+          "type": "user",
+          "email": "owner@demo.test",
+          "role": "owner"
+        },
+        {
+          "type": "user",
+          "email": "cfo@demo.test"
+        }
+      ]
+    },
+    {
+      "id": "fld_public",
+      "name": "Public",
+      "mime_type": "application/vnd.google-apps.folder",
+      "parents": [],
+      "version": "1",
+      "modified_at": "2025-01-02T09:00:00Z",
+      "permissions": [
+        {
+          "type": "user",
+          "email": "owner@demo.test",
+          "role": "owner"
+        },
+        {
+          "type": "domain",
+          "domain": "demo.test",
+          "allow_file_discovery": true
+        }
+      ]
+    },
+    {
+      "id": "doc_robot_arm",
+      "name": "Robot arm design doc",
+      "mime_type": "application/vnd.google-apps.document",
+      "parents": [
+        "fld_engineering"
+      ],
+      "version": "3",
+      "modified_at": "2025-02-10T10:30:00Z",
+      "permissions": [
+        {
+          "type": "user",
+          "email": "owner@demo.test",
+          "role": "owner"
+        },
+        {
+          "type": "group",
+          "email": "eng@demo.test"
+        }
+      ],
+      "content_file": "files/robot_arm_design.md",
+      "content_mime_type": "text/markdown"
+    },
+    {
+      "id": "docx_onboarding",
+      "name": "Onboarding guide",
+      "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "parents": [],
+      "version": "2",
+      "modified_at": "2025-02-11T08:00:00Z",
+      "permissions": [
+        {
+          "type": "user",
+          "email": "owner@demo.test",
+          "role": "owner"
+        },
+        {
+          "type": "domain",
+          "domain": "demo.test"
+        }
+      ],
+      "content_file": "files/onboarding_guide.docx",
+      "content_mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    },
+    {
+      "id": "slides_q3_roadmap",
+      "name": "Q3 roadmap",
+      "mime_type": "application/vnd.google-apps.presentation",
+      "parents": [
+        "fld_engineering"
+      ],
+      "version": "4",
+      "modified_at": "2025-03-01T12:00:00Z",
+      "permissions": [
+        {
+          "type": "user",
+          "email": "owner@demo.test",
+          "role": "owner"
+        },
+        {
+          "type": "user",
+          "email": "alice@demo.test"
+        },
+        {
+          "type": "user",
+          "email": "bob@demo.test"
+        },
+        {
+          "type": "group",
+          "email": "eng@demo.test"
+        }
+      ],
+      "content_file": "files/q3_roadmap.txt",
+      "content_mime_type": "text/plain"
+    },
+    {
+      "id": "sheet_salary_bands",
+      "name": "Salary bands",
+      "mime_type": "application/vnd.google-apps.spreadsheet",
+      "parents": [
+        "fld_payroll"
+      ],
+      "version": "2",
+      "modified_at": "2025-03-05T15:45:00Z",
+      "permissions": [
+        {
+          "type": "user",
+          "email": "owner@demo.test",
+          "role": "owner"
+        },
+        {
+          "type": "user",
+          "email": "cfo@demo.test"
+        }
+      ],
+      "content_file": "files/salary_bands.xlsx",
+      "content_mime_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    },
+    {
+      "id": "pdf_press_kit",
+      "name": "Public press kit",
+      "mime_type": "application/pdf",
+      "parents": [
+        "fld_public"
+      ],
+      "version": "1",
+      "modified_at": "2025-03-10T09:15:00Z",
+      "permissions": [
+        {
+          "type": "user",
+          "email": "owner@demo.test",
+          "role": "owner"
+        },
+        {
+          "type": "anyone"
+        }
+      ],
+      "content_file": "files/press_kit.pdf",
+      "content_mime_type": "application/pdf"
+    },
+    {
+      "id": "txt_link_only_notes",
+      "name": "Link-only notes",
+      "mime_type": "text/plain",
+      "parents": [],
+      "version": "1",
+      "modified_at": "2025-03-12T14:00:00Z",
+      "permissions": [
+        {
+          "type": "user",
+          "email": "owner@demo.test",
+          "role": "owner"
+        },
+        {
+          "type": "anyone",
+          "allow_file_discovery": false
+        }
+      ],
+      "content_file": "files/link_only_notes.txt",
+      "content_mime_type": "text/plain"
+    },
+    {
+      "id": "pdf_vendor_contract",
+      "name": "Locked vendor contract",
+      "mime_type": "application/pdf",
+      "parents": [],
+      "version": "1",
+      "modified_at": "2025-03-15T11:00:00Z",
+      "permissions": [
+        {
+          "type": "user",
+          "email": "owner@demo.test",
+          "role": "owner"
+        }
+      ],
+      "content_file": "files/vendor_contract.pdf",
+      "content_mime_type": "application/pdf",
+      "permissions_error": "forbidden"
+    },
+    {
+      "id": "png_logo",
+      "name": "Logo",
+      "mime_type": "image/png",
+      "parents": [],
+      "version": "1",
+      "modified_at": "2025-01-05T09:00:00Z",
+      "permissions": [
+        {
+          "type": "user",
+          "email": "owner@demo.test",
+          "role": "owner"
+        },
+        {
+          "type": "domain",
+          "domain": "demo.test"
+        }
+      ],
+      "content_file": "files/logo.png",
+      "content_mime_type": "image/png"
+    },
+    {
+      "id": "doc_old_draft",
+      "name": "Old draft",
+      "mime_type": "application/vnd.google-apps.document",
+      "parents": [
+        "fld_engineering"
+      ],
+      "version": "1",
+      "modified_at": "2024-12-01T09:00:00Z",
+      "permissions": [
+        {
+          "type": "user",
+          "email": "owner@demo.test",
+          "role": "owner"
+        },
+        {
+          "type": "group",
+          "email": "eng@demo.test"
+        }
+      ],
+      "content_file": "files/old_draft.md",
+      "content_mime_type": "text/markdown",
+      "trashed": true
+    },
+    {
+      "id": "form_feedback",
+      "name": "Feedback form",
+      "mime_type": "application/vnd.google-apps.form",
+      "parents": [],
+      "version": "1",
+      "modified_at": "2025-03-20T09:00:00Z",
+      "permissions": [
+        {
+          "type": "user",
+          "email": "owner@demo.test",
+          "role": "owner"
+        },
+        {
+          "type": "domain",
+          "domain": "demo.test"
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "email": "eng@demo.test",
+      "members": [
+        {
+          "type": "user",
+          "email": "alice@demo.test"
+        },
+        {
+          "type": "group",
+          "email": "robotics@demo.test"
+        }
+      ]
+    },
+    {
+      "email": "robotics@demo.test",
+      "members": [
+        {
+          "type": "user",
+          "email": "bob@demo.test"
+        }
+      ]
+    },
+    {
+      "email": "hr@demo.test",
+      "members": [
+        {
+          "type": "user",
+          "email": "harry@demo.test"
+        }
+      ]
+    }
+  ]
+}

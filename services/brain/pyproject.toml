@@ -1,0 +1,33 @@
+[project]
+name = "brain"
+version = "0.1.0"
+description = "Company Brain: ingestion workers, scheduler and (Phase 3) search"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "cb-common",
+    "cb-connectors",
+    "cb-policy",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy[asyncio]>=2.0.30",
+    "asyncpg>=0.29",
+    "pgvector>=0.3",
+    "httpx>=0.27",
+    "minio>=7.2",
+    "pypdf>=5.0",
+    "python-docx>=1.1",
+    "openpyxl>=3.1",
+    "python-pptx>=1.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.8,<1.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "brain"
+
+[tool.uv.sources]
+cb-common = { workspace = true }
+cb-connectors = { workspace = true }
+cb-policy = { workspace = true }

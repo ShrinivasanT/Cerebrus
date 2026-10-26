@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: make lint
+
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: make test
+
+  dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/dashboard/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  integration:
+    needs: [lint, unit, dashboard]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Set up stack (generates .env, starts services, migrates, smoke test)
+        env:
+          SKIP_LLM_CHECK: "1"
+          SMOKE_SKIP_LLM: "1"
+          # Keep CI free and offline: fake embeddings and the built-in demo Drive.
+          EMBEDDINGS_BACKEND: fake
+          GOOGLE_DRIVE_MODE: fake
+          COMPOSIO_MODE: fake
+          DRIVE_POLL_INTERVAL_SECONDS: "10"
+        run: ./scripts/setup.sh
+      # Access suite first: the migration tests in test-integration downgrade to base and wipe
+      # the demo data and seeded personas, so running it last needs no second setup.sh.
+      - name: Access-control tests
+        run: make test-access
+      - name: Agent end-to-end tests
+        run: make test-agent
+      - name: Integration tests
+        run: make test-integration
+      - name: Dump service logs
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

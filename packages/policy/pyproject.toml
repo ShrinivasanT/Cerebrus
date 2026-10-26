@@ -1,0 +1,20 @@
+[project]
+name = "cb-policy"
+version = "0.1.0"
+description = "Policy Module: builds each user's access context (principals and source grants)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pydantic>=2.8",
+    "cb-common",
+    "sqlalchemy[asyncio]>=2.0.30",
+]
+
+[build-system]
+requires = ["uv_build>=0.8,<1.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "cb_policy"
+
+[tool.uv.sources]
+cb-common = { workspace = true }

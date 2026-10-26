@@ -1,0 +1,142 @@
+[project]
+name = "company-brain"
+version = "0.1.0"
+description = "Self-hosted, permission-aware company brain (uv workspace root)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "cb-common",
+    "cb-policy",
+    "cb-connectors",
+    "cb-channels",
+    "control-plane",
+    "brain",
+    "event-receiver",
+    "brain-api",
+    "agent",
+    "channel-gateway",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pre-commit>=3.8",
+    "minio>=7.2",
+    "httpx>=0.27",
+    "google-auth-oauthlib>=1.2",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*", "services/control-plane", "services/brain", "services/event-receiver", "services/brain-api", "services/agent", "services/channel-gateway"]
+
+[tool.uv.sources]
+cb-common = { workspace = true }
+cb-policy = { workspace = true }
+cb-connectors = { workspace = true }
+cb-channels = { workspace = true }
+control-plane = { workspace = true }
+brain = { workspace = true }
+event-receiver = { workspace = true }
+brain-api = { workspace = true }
+agent = { workspace = true }
+channel-gateway = { workspace = true }
+
+# --- ruff -------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "ASYNC", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+    "cb_common",
+    "cb_policy",
+    "cb_connectors",
+    "cb_channels",
+    "control_plane",
+    "brain",
+    "event_receiver",
+    "brain_api",
+    "agent",
+    "channel_gateway",
+]
+
+# --- mypy -------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = [
+    "packages/common/src",
+    "packages/policy/src",
+    "packages/connectors/src",
+    "packages/channels/src",
+    "services/control-plane/src",
+    "services/brain/src",
+    "services/event-receiver/src",
+    "services/brain-api/src",
+    "services/agent/src",
+    "services/channel-gateway/src",
+]
+mypy_path = [
+    "packages/common/src",
+    "packages/policy/src",
+    "packages/connectors/src",
+    "packages/channels/src",
+    "services/control-plane/src",
+    "services/brain/src",
+    "services/event-receiver/src",
+    "services/brain-api/src",
+    "services/agent/src",
+    "services/channel-gateway/src",
+]
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = [
+    "asyncpg.*",
+    "authlib.*",
+    "slowapi.*",
+    "pgvector.*",
+    "minio.*",
+    "google.*",
+    "google_auth_oauthlib.*",
+    "openpyxl.*",
+    "pptx.*",
+    "docx.*",
+]
+ignore_missing_imports = true
+
+# --- pytest -----------------------------------------------------------------
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "--import-mode=importlib -m 'not integration and not live'"
+testpaths = [
+    "packages/common/tests",
+    "packages/policy/tests",
+    "packages/connectors/tests",
+    "packages/channels/tests",
+    "services/control-plane/tests",
+    "services/brain/tests",
+    "services/event-receiver/tests",
+    "services/brain-api/tests",
+    "services/agent/tests",
+    "services/channel-gateway/tests",
+    "tests/agent_e2e",
+    "tests/access_control",
+    "services/llm-gateway/tests",
+    "tests",
+]
+markers = [
+    "integration: needs the Compose services running (make up); run with make test-integration",
+    "live: calls real external APIs (LLM provider, Google); opt-in only via LIVE_LLM=1 / LIVE_DRIVE=1",
+]

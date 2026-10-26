@@ -1,0 +1,576 @@
+name: company-brain
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  postgres:
+    <<: *restart
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      MIGRATOR_DB_PASSWORD: ${MIGRATOR_DB_PASSWORD}
+      CONTROL_PLANE_DB_PASSWORD: ${CONTROL_PLANE_DB_PASSWORD}
+      LITELLM_DB_PASSWORD: ${LITELLM_DB_PASSWORD}
+    volumes:
+      # pg18 images keep the cluster in a versioned subdir under /var/lib/postgresql.
+      - postgres_data:/var/lib/postgresql
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    # Loopback only, for local tools (DBeaver, psql) and integration tests.
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks: [internal]
+
+  minio:
+    <<: *restart
+    # MinIO no longer publishes images on Docker Hub; Chainguard builds the upstream release.
+    image: cgr.dev/chainguard/minio:latest@sha256:ad134b2dd572ae0d989d6807c3e45516cc75a34883a8021db2ff04be5d1d496a
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    ports:
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      # The image has no curl/wget: speak HTTP over bash's /dev/tcp.
+      test:
+        - CMD
+        - /bin/bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /minio/health/live HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 &&
+          read -r status <&3 && [[ "$$status" == *" 200 "* ]]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+    networks: [internal]
+
+  minio-init:
+    image: cgr.dev/chainguard/minio-client:latest@sha256:f7fc12ca86b804be7f964260447acc4578fac730778117c8658ad96fab94bf8b
+    # mb creates buckets private (no anonymous policy) and --ignore-existing makes it idempotent.
+    entrypoint: ["/usr/bin/mc", "mb", "--ignore-existing", "company/${MINIO_BUCKET}"]
+    environment:
+      MC_HOST_company: http://${MINIO_ROOT_USER}:${MINIO_ROOT_PASSWORD}@minio:9000
+    depends_on:
+      minio:
+        condition: service_healthy
+    restart: "no"
+    networks: [internal]
+
+  rabbitmq:
+    <<: *restart
+    image: rabbitmq:4.4-management
+    # definitions.json holds placeholders for the app user; render them from the environment
+    # (the password is generated, so it is never committed), then hand over to the stock entrypoint.
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        sed -e "s|__RABBITMQ_USER__|$$RABBITMQ_USER|g" -e "s|__RABBITMQ_PASSWORD__|$$RABBITMQ_PASSWORD|g"
+        /etc/rabbitmq/definitions.template.json > /etc/rabbitmq/definitions.json &&
+        chmod 644 /etc/rabbitmq/definitions.json &&
+        exec docker-entrypoint.sh rabbitmq-server
+    environment:
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+    ports:
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./infra/rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/20-brain.conf:ro
+      - ./infra/rabbitmq/definitions.json:/etc/rabbitmq/definitions.template.json:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 20s
+    networks: [internal]
+
+  llm-gateway:
+    <<: *restart
+    image: ghcr.io/berriai/litellm:v1.104.5
+    entrypoint: ["python", "/gateway/render_config.py"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD}@postgres:5432/litellm
+      # Fallbacks: the dashboard (secrets vault) takes precedence once a key is saved there.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      DEFAULT_CHAT_MODEL: ${DEFAULT_CHAT_MODEL:-}
+      FALLBACK_CHAT_MODEL: ${FALLBACK_CHAT_MODEL:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      # Chat model behind the `extract` alias (entity extraction); empty = alias not configured.
+      EXTRACTION_MODEL: ${EXTRACTION_MODEL:-}
+      # Provider keys and model names saved in the dashboard override the values above.
+      CONTROL_PLANE_URL: ${CONTROL_PLANE_URL:-http://control-plane:8000}
+      CONFIG_TOKEN_LLM_GATEWAY: ${CONFIG_TOKEN_LLM_GATEWAY:-}
+      CONFIG_POLL_SECONDS: ${CONFIG_POLL_SECONDS:-30}
+    volumes:
+      - ./services/llm-gateway/render_config.py:/gateway/render_config.py:ro
+    # Loopback only: the admin UI (/ui) logs in with LITELLM_MASTER_KEY, so never publish it wider.
+    ports:
+      - "127.0.0.1:4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as u; u.urlopen("http://127.0.0.1:4000/health/liveliness", timeout=4)
+      interval: 10s
+      timeout: 6s
+      retries: 20
+      start_period: 90s
+    networks: [internal]
+
+  # Idempotent one-shot: creates any missing login roles, re-applies every role password from
+  # the environment and sets the brain-schema grants. Runs on every `up`, so existing volumes
+  # (where 01-init.sh no longer runs) still get the Phase 2 roles. Superuser password is only
+  # used here, via PGPASSWORD; roles.sh passes role passwords to psql as variables.
+  db-roles:
+    image: pgvector/pgvector:pg18
+    entrypoint: ["sh", "/bootstrap/roles.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      MIGRATOR_DB_PASSWORD: ${MIGRATOR_DB_PASSWORD}
+      CONTROL_PLANE_DB_PASSWORD: ${CONTROL_PLANE_DB_PASSWORD}
+      LITELLM_DB_PASSWORD: ${LITELLM_DB_PASSWORD}
+      BRAIN_WORKER_DB_PASSWORD: ${BRAIN_WORKER_DB_PASSWORD}
+      EVENT_RECEIVER_DB_PASSWORD: ${EVENT_RECEIVER_DB_PASSWORD}
+      BRAIN_SEARCH_DB_PASSWORD: ${BRAIN_SEARCH_DB_PASSWORD}
+      AGENT_DB_PASSWORD: ${AGENT_DB_PASSWORD}
+      OBS_READER_DB_PASSWORD: ${OBS_READER_DB_PASSWORD}
+    volumes:
+      - ./infra/postgres/bootstrap/roles.sh:/bootstrap/roles.sh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    networks: [internal]
+
+  # Idempotent one-shot: creates the read-only cb_obs views (cost and usage, no prompt or response
+  # text) in LiteLLM's database and grants them to obs_reader. Runs once LiteLLM has created
+  # its tables (llm-gateway healthy) and the roles exist (db-roles completed).
+  obs-init:
+    image: pgvector/pgvector:pg18
+    entrypoint: ["psql", "-v", "ON_ERROR_STOP=1", "-d", "litellm", "-f", "/obs/litellm_views.sql"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./infra/postgres/obs:/obs:ro
+    depends_on:
+      llm-gateway:
+        condition: service_healthy
+      db-roles:
+        condition: service_completed_successfully
+    restart: "no"
+    networks: [internal]
+
+  migrate:
+    build:
+      context: .
+      dockerfile: services/control-plane/Dockerfile
+    image: company-brain/control-plane:dev
+    command:
+      - sh
+      - -c
+      - >-
+        alembic -c services/control-plane/alembic.ini upgrade head &&
+        alembic -c infra/postgres/migrations/brain/alembic.ini upgrade head
+    environment:
+      MIGRATIONS_DATABASE_URL: postgresql+asyncpg://cb_migrator:${MIGRATOR_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      db-roles:
+        condition: service_completed_successfully
+    restart: "no"
+    networks: [internal]
+
+  control-plane:
+    <<: *restart
+    image: company-brain/control-plane:dev
+    environment:
+      APP_ENV: ${APP_ENV}
+      LOG_LEVEL: ${LOG_LEVEL}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
+      DATABASE_URL: postgresql+asyncpg://control_plane:${CONTROL_PLANE_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      LITELLM_URL: http://llm-gateway:4000
+      LITELLM_CONTROL_PLANE_KEY: ${LITELLM_CONTROL_PLANE_KEY:-}
+      SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY}
+      JWT_SECRET: ${JWT_SECRET}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD}
+      OIDC_ISSUER: ${OIDC_ISSUER}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      GOOGLE_WORKSPACE_DOMAIN: ${GOOGLE_WORKSPACE_DOMAIN}
+      # Phase 6: dashboard origin (Google redirect URI, cookie flags), per-service config tokens,
+      # the read-only LiteLLM usage views and signup fallbacks.
+      DASHBOARD_URL: ${DASHBOARD_URL:-http://localhost:3000}
+      CONFIG_TOKEN_LLM_GATEWAY: ${CONFIG_TOKEN_LLM_GATEWAY:-}
+      CONFIG_TOKEN_CHANNEL_GATEWAY: ${CONFIG_TOKEN_CHANNEL_GATEWAY:-}
+      CONFIG_TOKEN_EVENT_RECEIVER: ${CONFIG_TOKEN_EVENT_RECEIVER:-}
+      CONFIG_TOKEN_AGENT: ${CONFIG_TOKEN_AGENT:-}
+      CONFIG_TOKEN_BRAIN: ${CONFIG_TOKEN_BRAIN:-}
+      OBS_DATABASE_URL: postgresql+asyncpg://obs_reader:${OBS_READER_DB_PASSWORD}@postgres:5432/litellm
+      OBS_SPAN_RETENTION_DAYS: ${OBS_SPAN_RETENTION_DAYS:-14}
+      SIGNUP_PASSWORD_ENABLED: ${SIGNUP_PASSWORD_ENABLED:-true}
+      SIGNUP_ALLOWED_DOMAINS: ${SIGNUP_ALLOWED_DOMAINS:-}
+      # Phase 7: the agent's internal tools API (users' Gmail/Calendar, the org's GitHub), the
+      # bot username for "Open in Telegram" links, and users' own Drive connections.
+      AGENT_INTERNAL_URL: http://agent:8004
+      AGENT_INTERNAL_TOKEN: ${AGENT_INTERNAL_TOKEN:-}
+      CHANNEL_GATEWAY_URL: http://channel-gateway:8003
+      GOOGLE_DRIVE_MODE: ${GOOGLE_DRIVE_MODE:-fake}
+      DRIVE_USER_CONNECT_ENABLED: ${DRIVE_USER_CONNECT_ENABLED:-false}
+    ports:
+      - "8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      llm-gateway:
+        condition: service_healthy
+      # Creates the cb_obs usage views the Usage and Traces pages read.
+      obs-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as u; u.urlopen("http://127.0.0.1:8000/healthz", timeout=4)
+      interval: 10s
+      timeout: 6s
+      retries: 10
+      start_period: 15s
+    networks: [internal]
+
+  # Brain image: built once (by brain-worker), shared with brain-scheduler. Both only talk to
+  # Postgres as brain_worker (the one role with access to brain.chunks and friends).
+  brain-worker:
+    <<: *restart
+    build:
+      context: .
+      dockerfile: services/brain/Dockerfile
+    image: company-brain/brain:dev
+    command: ["python", "-m", "brain.worker"]
+    environment: &brain-env
+      APP_ENV: ${APP_ENV}
+      LOG_LEVEL: ${LOG_LEVEL}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
+      DATABASE_URL: postgresql+asyncpg://brain_worker:${BRAIN_WORKER_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      # Read-only role with RLS, used by the `search-as` CLI (same path as brain-api).
+      BRAIN_SEARCH_DATABASE_URL: postgresql+asyncpg://brain_search:${BRAIN_SEARCH_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      LITELLM_URL: http://llm-gateway:4000
+      # Scoped virtual key with a spend cap (BRAIN_LLM_BUDGET_USD); only used when a real
+      # backend is switched on below. Created by scripts/llm_virtual_key.sh.
+      LITELLM_BRAIN_KEY: ${LITELLM_BRAIN_KEY:-}
+      # TODO(phase-7): a dedicated MinIO user instead of the root credentials.
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_BUCKET: ${MINIO_BUCKET}
+      MINIO_SECURE: "false"
+      # Safe defaults: fake embeddings and no entity extraction cost nothing. `gateway` spends money.
+      EMBEDDINGS_BACKEND: ${EMBEDDINGS_BACKEND:-fake}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      EMBEDDING_DIM: ${EMBEDDING_DIM:-1536}
+      ENTITY_EXTRACTION_ENABLED: ${ENTITY_EXTRACTION_ENABLED:-false}
+      ENTITY_MAX_CHUNKS_PER_DOC: ${ENTITY_MAX_CHUNKS_PER_DOC:-20}
+      GOOGLE_DRIVE_MODE: ${GOOGLE_DRIVE_MODE:-fake}
+      DEMO_DRIVE_MANIFEST: ${DEMO_DRIVE_MANIFEST:-/app/infra/demo/drive/manifest.json}
+      DEMO_DRIVE_STATE: ${DEMO_DRIVE_STATE:-/var/lib/brain/demo-drive-state.json}
+      # Credential files live in ./secrets, mounted read-only at /run/secrets.
+      GOOGLE_OAUTH_TOKEN_FILE: ${GOOGLE_OAUTH_TOKEN_FILE:-/run/secrets/google-oauth-token.json}
+      GOOGLE_SERVICE_ACCOUNT_FILE: ${GOOGLE_SERVICE_ACCOUNT_FILE:-/run/secrets/google-service-account.json}
+      GOOGLE_ADMIN_EMAIL: ${GOOGLE_ADMIN_EMAIL:-}
+      GOOGLE_DRIVE_WEBHOOK_TOKEN: ${GOOGLE_DRIVE_WEBHOOK_TOKEN}
+      DRIVE_SYNC_TRIGGER: ${DRIVE_SYNC_TRIGGER:-poll}
+      EVENT_RECEIVER_PUBLIC_URL: ${EVENT_RECEIVER_PUBLIC_URL:-}
+      GOOGLE_MAX_CONCURRENCY: ${GOOGLE_MAX_CONCURRENCY:-4}
+      PARSE_TIMEOUT_SECONDS: ${PARSE_TIMEOUT_SECONDS:-60}
+      DRIVE_POLL_INTERVAL_SECONDS: ${DRIVE_POLL_INTERVAL_SECONDS:-60}
+      RECONCILE_INTERVAL_HOURS: ${RECONCILE_INTERVAL_HOURS:-24}
+      GROUP_SYNC_INTERVAL_MINUTES: ${GROUP_SYNC_INTERVAL_MINUTES:-60}
+      MAX_FILE_BYTES: ${MAX_FILE_BYTES:-26214400}
+      CHUNK_TARGET_TOKENS: ${CHUNK_TARGET_TOKENS:-500}
+      CHUNK_OVERLAP_TOKENS: ${CHUNK_OVERLAP_TOKENS:-50}
+      CONTROL_PLANE_URL: ${CONTROL_PLANE_URL:-http://control-plane:8000}
+      CONFIG_TOKEN_BRAIN: ${CONFIG_TOKEN_BRAIN:-}
+      CONFIG_POLL_SECONDS: ${CONFIG_POLL_SECONDS:-30}
+    volumes:
+      # Fake-Drive overlay state, shared by the worker, the scheduler and scripts/demo_drive.py.
+      - brain_state:/var/lib/brain
+      - ./secrets:/run/secrets:ro
+    depends_on: &brain-depends
+      migrate:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      llm-gateway:
+        condition: service_healthy
+    healthcheck: &brain-health
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as u; u.urlopen("http://127.0.0.1:8001/healthz", timeout=4)
+      interval: 10s
+      timeout: 6s
+      retries: 10
+      start_period: 15s
+    networks: [internal]
+
+  brain-scheduler:
+    <<: *restart
+    image: company-brain/brain:dev
+    command: ["python", "-m", "brain.scheduler"]
+    environment: *brain-env
+    volumes:
+      - brain_state:/var/lib/brain
+      - ./secrets:/run/secrets:ro
+    depends_on: *brain-depends
+    healthcheck: *brain-health
+    networks: [internal]
+
+  # Permission-aware search. Internal network only: callers present BRAIN_API_TOKEN and pass a
+  # user id; the service builds the access context itself. Connects as brain_search (RLS).
+  brain-api:
+    <<: *restart
+    build:
+      context: .
+      dockerfile: services/brain-api/Dockerfile
+    image: company-brain/brain-api:dev
+    command: ["uvicorn", "brain_api.main:app", "--host", "0.0.0.0", "--port", "8002"]
+    environment:
+      APP_ENV: ${APP_ENV}
+      LOG_LEVEL: ${LOG_LEVEL}
+      DATABASE_URL: postgresql+asyncpg://brain_search:${BRAIN_SEARCH_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      BRAIN_API_TOKEN: ${BRAIN_API_TOKEN}
+      EMBEDDINGS_BACKEND: ${EMBEDDINGS_BACKEND:-fake}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      EMBEDDING_DIM: ${EMBEDDING_DIM:-1536}
+      LITELLM_URL: http://llm-gateway:4000
+      LITELLM_BRAIN_KEY: ${LITELLM_BRAIN_KEY:-}
+    # No `ports:` on purpose: only other containers on the internal network can reach it.
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      llm-gateway:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as u; u.urlopen("http://127.0.0.1:8002/healthz", timeout=4)
+      interval: 10s
+      timeout: 6s
+      retries: 10
+      start_period: 15s
+    networks: [internal]
+
+  # Public webhook endpoint: verifies, dedupes (webhook_receipts) and publishes to RabbitMQ.
+  # It never reads document data, so its role can only touch brain.webhook_receipts.
+  event-receiver:
+    <<: *restart
+    build:
+      context: .
+      dockerfile: services/event-receiver/Dockerfile
+    image: company-brain/event-receiver:dev
+    command:
+      ["uvicorn", "event_receiver.main:app", "--host", "0.0.0.0", "--port", "8080"]
+    environment:
+      APP_ENV: ${APP_ENV}
+      LOG_LEVEL: ${LOG_LEVEL}
+      DATABASE_URL: postgresql+asyncpg://event_receiver:${EVENT_RECEIVER_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      GOOGLE_DRIVE_WEBHOOK_TOKEN: ${GOOGLE_DRIVE_WEBHOOK_TOKEN}
+      TELEGRAM_MODE: ${TELEGRAM_MODE:-fake}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      CONTROL_PLANE_URL: ${CONTROL_PLANE_URL:-http://control-plane:8000}
+      CONFIG_TOKEN_EVENT_RECEIVER: ${CONFIG_TOKEN_EVENT_RECEIVER:-}
+      CONFIG_POLL_SECONDS: ${CONFIG_POLL_SECONDS:-30}
+    ports:
+      - "8080:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as u; u.urlopen("http://127.0.0.1:8080/healthz", timeout=4)
+      interval: 10s
+      timeout: 6s
+      retries: 10
+      start_period: 15s
+    networks: [internal]
+
+  # Runs the channel adapters (Telegram) and sends replies. Internal network only: in webhook
+  # mode updates arrive via event-receiver; polling and fake modes need no inbound port.
+  channel-gateway:
+    <<: *restart
+    build:
+      context: .
+      dockerfile: services/channel-gateway/Dockerfile
+    image: company-brain/channel-gateway:dev
+    environment:
+      APP_ENV: ${APP_ENV}
+      LOG_LEVEL: ${LOG_LEVEL}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      # off | fake (default, no network) | polling | webhook. The dashboard overrides these.
+      TELEGRAM_MODE: ${TELEGRAM_MODE:-fake}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      TELEGRAM_POLL_TIMEOUT: ${TELEGRAM_POLL_TIMEOUT:-25}
+      EVENT_RECEIVER_PUBLIC_URL: ${EVENT_RECEIVER_PUBLIC_URL:-}
+      CONTROL_PLANE_URL: ${CONTROL_PLANE_URL:-http://control-plane:8000}
+      CONFIG_TOKEN_CHANNEL_GATEWAY: ${CONFIG_TOKEN_CHANNEL_GATEWAY:-}
+      CONFIG_POLL_SECONDS: ${CONFIG_POLL_SECONDS:-30}
+    volumes:
+      # Polling offset and the fake-mode outbox.
+      - gateway_state:/var/lib/channel-gateway
+    # No `ports:` on purpose.
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as u; u.urlopen("http://127.0.0.1:8003/healthz", timeout=4)
+      interval: 10s
+      timeout: 6s
+      retries: 10
+      start_period: 15s
+    networks: [internal]
+
+  # Answers chat messages: searches the brain as the linked user (via brain-api) and replies
+  # with citations. Connects to Postgres as agent_service (identity and memory tables only).
+  agent:
+    <<: *restart
+    build:
+      context: .
+      dockerfile: services/agent/Dockerfile
+    image: company-brain/agent:dev
+    environment:
+      APP_ENV: ${APP_ENV}
+      LOG_LEVEL: ${LOG_LEVEL}
+      DATABASE_URL: postgresql+asyncpg://agent_service:${AGENT_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      LITELLM_URL: http://llm-gateway:4000
+      BRAIN_API_URL: http://brain-api:8002
+      BRAIN_API_TOKEN: ${BRAIN_API_TOKEN}
+      # Safe default: extractive answers cost nothing. `gateway` spends money (capped by
+      # AGENT_LLM_BUDGET_USD through the LITELLM_AGENT_KEY virtual key).
+      AGENT_LLM_BACKEND: ${AGENT_LLM_BACKEND:-fake}
+      AGENT_CHAT_MODEL: ${AGENT_CHAT_MODEL:-chat-default}
+      LITELLM_AGENT_KEY: ${LITELLM_AGENT_KEY:-}
+      # Tools (Phase 5). `fake` needs no account and writes only to a log file. `live` acts on
+      # real Gmail, Calendar and GitHub accounts through Composio.
+      COMPOSIO_MODE: ${COMPOSIO_MODE:-fake}
+      COMPOSIO_API_KEY: ${COMPOSIO_API_KEY:-}
+      COMPOSIO_TOOLKITS: ${COMPOSIO_TOOLKITS:-gmail,googlecalendar,github}
+      COMPOSIO_CALLBACK_URL: ${COMPOSIO_CALLBACK_URL:-}
+      TOOL_APPROVAL_TTL_MINUTES: ${TOOL_APPROVAL_TTL_MINUTES:-10}
+      FAKE_COMPOSIO_LOG: /var/lib/agent/fake-composio.jsonl
+      CONTROL_PLANE_URL: ${CONTROL_PLANE_URL:-http://control-plane:8000}
+      CONFIG_TOKEN_AGENT: ${CONFIG_TOKEN_AGENT:-}
+      CONFIG_POLL_SECONDS: ${CONFIG_POLL_SECONDS:-30}
+      # Phase 7: bearer token of the internal tools API the control plane calls.
+      AGENT_INTERNAL_TOKEN: ${AGENT_INTERNAL_TOKEN:-}
+    volumes:
+      - agent_state:/var/lib/agent
+    # No `ports:` on purpose.
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      brain-api:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      llm-gateway:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as u; u.urlopen("http://127.0.0.1:8004/healthz", timeout=4)
+      interval: 10s
+      timeout: 6s
+      retries: 10
+      start_period: 15s
+    networks: [internal]
+
+  # The admin dashboard: static SPA plus a /api proxy to the control plane (infra/nginx/dashboard.conf).
+  dashboard:
+    <<: *restart
+    build:
+      context: .
+      dockerfile: apps/dashboard/Dockerfile
+    image: company-brain/dashboard:dev
+    ports:
+      - "3000:8080"
+    depends_on:
+      control-plane:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks: [internal]
+
+networks:
+  internal:
+
+volumes:
+  postgres_data:
+  minio_data:
+  rabbitmq_data:
+  # Fake-Drive overlay (demo mode); safe to delete: the demo corpus resets.
+  brain_state:
+  # Telegram polling offset and the fake-mode outbox; safe to delete.
+  gateway_state:
+  # Fake-mode Composio write log (fake-composio.jsonl); safe to delete.
+  agent_state:

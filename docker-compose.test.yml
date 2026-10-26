@@ -1,0 +1,12 @@
+# Test-only overlay: publishes AMQP and the MinIO API on loopback so integration tests on the host
+# can reach RabbitMQ and MinIO (Postgres is already on 127.0.0.1:5432 in docker-compose.yml,
+# which also serves TEST_OBS_DATABASE_URL: the litellm database as obs_reader).
+# Not used by `make up`.
+#   docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --wait control-plane
+services:
+  rabbitmq:
+    ports:
+      - "127.0.0.1:55672:5672"
+  minio:
+    ports:
+      - "127.0.0.1:59000:9000"

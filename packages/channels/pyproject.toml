@@ -1,0 +1,20 @@
+[project]
+name = "cb-channels"
+version = "0.1.0"
+description = "ChannelAdapter plug-in interface, registry and the Telegram adapter"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "cb-common",
+    "pydantic>=2.8",
+    "httpx>=0.27",
+]
+
+[build-system]
+requires = ["uv_build>=0.8,<1.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "cb_channels"
+
+[tool.uv.sources]
+cb-common = { workspace = true }

@@ -1,0 +1,15 @@
+Q3 Roadmap (Acme Robotics, Engineering)
+
+Slide 1: Goals
+- Ship firmware 2.0 to pilot customers
+- Reduce build time for the test suite
+- Hire two engineers
+
+Slide 2: Milestones
+- July: firmware beta
+- August: pilot customer onboarding
+- September: firmware 2.0 release
+
+Slide 3: Risks
+- Supplier lead times
+- Limited test hardware
