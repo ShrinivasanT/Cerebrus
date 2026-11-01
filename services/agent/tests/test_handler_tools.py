@@ -16,6 +16,7 @@ from agent.ports import (
     AgentResult,
     LinkedUser,
     ToolCall,
+    UserProfile,
 )
 from agent.testing import (
     USER,
@@ -36,6 +37,7 @@ ISSUE = ToolCall(
 WRITE_CMD = (
     '/tool GITHUB_CREATE_AN_ISSUE {"owner":"acme","repo":"demo","title":"Login page is broken"}'
 )
+TOOLS_Q = "any new email, meetings or github issues?"  # names every toolkit
 BOB = LinkedUser(user_id=uuid.uuid4(), email="bob@demo.test", status="active")
 
 
@@ -69,7 +71,7 @@ def _press(data: str, *, ext: str = "1001", chat: str = "1001", key: str | None 
 async def test_active_linked_user_gets_tools(
     make_tool_handler, rec: Recorder, runner: FakeRunner, alice: LinkedUser
 ) -> None:
-    await make_tool_handler().handle(make_msg("q"), rec.publish)
+    await make_tool_handler().handle(make_msg(TOOLS_Q), rec.publish)
     assert {t.slug for t in runner.tools_seen[0]} >= {
         "GITHUB_CREATE_AN_ISSUE",
         "GMAIL_FETCH_EMAILS",
@@ -84,7 +86,7 @@ async def test_unlinked_or_inactive_get_no_tools(
         user = LinkedUser(user_id=uuid.uuid4(), email="p@x.test", status=status)
         stores.identities.add_link("telegram", "1001", user)
     handler = make_tool_handler()
-    await handler.handle(make_msg("q"), rec.publish)
+    await handler.handle(make_msg(TOOLS_Q), rec.publish)
     await handler.handle(make_msg(WRITE_CMD), rec.publish)
     if status in (None,):
         assert runner.tools_seen == [[]]
@@ -110,9 +112,9 @@ async def test_gateway_unavailable_falls_back_to_docs(
     gateway: StubToolGateway,
 ) -> None:
     gateway.unavailable = True
-    await make_tool_handler().handle(make_msg("q"), rec.publish)
+    await make_tool_handler().handle(make_msg(TOOLS_Q), rec.publish)
     assert runner.tools_seen == [[]]
-    assert rec.replies[0].text == "answer to q"
+    assert rec.replies[0].text == f"answer to {TOOLS_Q}"
 
 
 # --- message path --------------------------------------------------------------------------
@@ -140,7 +142,11 @@ async def test_approval_needed_creates_pending_audits_and_offers_buttons(
     ]
     assert stores.audit.actions() == ["tool.propose"]
     assert "arguments" not in stores.audit.records[0]
-    assert stores.memory.turns == []  # tool turns are not remembered
+    # Remembered, so a follow-up ("change the title") can refer to the proposal.
+    assert [(t.role, t.text) for *_, t in stores.memory.turns] == [
+        ("user", "file a bug"),
+        ("assistant", "preview text"),
+    ]
 
 
 async def test_approval_needed_for_unknown_slug_is_refused(
@@ -182,13 +188,127 @@ async def test_needs_connection_connected_at_once(
     assert rec.replies[0].buttons is None
 
 
-async def test_tool_result_is_not_stored_in_memory(
+async def test_tool_result_is_stored_and_reaches_the_follow_up(
     make_tool_handler, rec: Recorder, runner: FakeRunner, stores: FakeStores, alice: LinkedUser
 ) -> None:
-    runner.result = AgentResult(text="3 emails", outcome="tool_result")
+    handler = make_tool_handler()
+    runner.result = AgentResult(text="Draft: Hi Ruchir, thanks but no.", outcome="tool_result")
+    await handler.handle(make_msg("reply to Ruchir's email saying no thanks"), rec.publish)
+    assert rec.replies[0].text == "Draft: Hi Ruchir, thanks but no."
+    assert [(t.role, t.text) for *_, t in stores.memory.turns] == [
+        ("user", "reply to Ruchir's email saying no thanks"),
+        ("assistant", "Draft: Hi Ruchir, thanks but no."),
+    ]
+    await handler.handle(make_msg("yes"), rec.publish)
+    _, question, history = runner.calls[-1]
+    assert question == "yes"
+    assert [t.text for t in history][-1] == "Draft: Hi Ruchir, thanks but no."
+    assert _toolkits(runner) == {"gmail"}  # and the follow-up still gets the Gmail tools
+
+
+async def test_needs_connection_is_not_stored(
+    make_tool_handler, rec: Recorder, runner: FakeRunner, stores: FakeStores, alice: LinkedUser
+) -> None:
+    runner.result = AgentResult(text="x", outcome="needs_connection", toolkit="gmail")
     await make_tool_handler().handle(make_msg("my mail"), rec.publish)
-    assert rec.replies[0].text == "3 emails"
     assert stores.memory.turns == []
+
+
+# --- profile ----------------------------------------------------------------------------------
+
+PROFILE = UserProfile(
+    email="alice@demo.test", name="Alice", roles=["member"], departments=["Engineering"]
+)
+
+
+async def test_linked_user_profile_reaches_the_graph_and_the_planner(
+    make_tool_handler, rec: Recorder, runner: FakeRunner, stores: FakeStores, alice: LinkedUser
+) -> None:
+    stores.profiles.profiles[USER.user_id] = PROFILE
+    handler = make_tool_handler()
+    await handler.handle(make_msg("what is our leave policy?"), rec.publish)
+    await handler.handle(make_msg("any unread emails?"), rec.publish)
+    assert runner.profiles_seen == [PROFILE, PROFILE]
+    assert runner.contexts_seen[0] is None  # no tools, no planner context
+    assert runner.contexts_seen[1] is not None and PROFILE.sentence() in runner.contexts_seen[1]
+
+
+async def test_no_profile_for_unlinked_users_or_failed_lookups(
+    make_tool_handler, rec: Recorder, runner: FakeRunner, stores: FakeStores
+) -> None:
+    handler = make_tool_handler()
+    await handler.handle(make_msg("what is my role?"), rec.publish)  # not linked
+    stores.identities.add_link("telegram", "1001", USER)
+    stores.profiles.fail = True
+    await handler.handle(make_msg("what is my role?"), rec.publish)
+    assert runner.profiles_seen == [None, None]
+    assert len(rec.replies) == 2  # a failed lookup never fails the message
+
+
+# --- routing: tools only when the message needs them ----------------------------------------
+
+
+def _toolkits(runner: FakeRunner, i: int = -1) -> set[str]:
+    return {t.toolkit for t in runner.tools_seen[i]}
+
+
+async def test_document_question_gets_no_tools(
+    make_tool_handler, rec: Recorder, runner: FakeRunner, alice: LinkedUser
+) -> None:
+    await make_tool_handler().handle(make_msg("What is our leave policy?"), rec.publish)
+    assert runner.tools_seen == [[]]
+
+
+async def test_only_the_named_toolkit_is_offered(
+    make_tool_handler, rec: Recorder, runner: FakeRunner, alice: LinkedUser
+) -> None:
+    await make_tool_handler().handle(make_msg("any unread emails?"), rec.publish)
+    assert _toolkits(runner) == {"gmail"}
+
+
+async def test_denied_toolkit_is_not_routed(
+    make_tool_handler, rec: Recorder, runner: FakeRunner, stores: FakeStores, alice: LinkedUser
+) -> None:
+    stores.tool_access.set(USER.user_id, {"github": "none"})
+    await make_tool_handler().handle(make_msg("list open PRs"), rec.publish)
+    assert runner.tools_seen == [[]]
+
+
+async def test_follow_up_reuses_the_last_toolkit(
+    make_tool_handler, rec: Recorder, runner: FakeRunner, alice: LinkedUser
+) -> None:
+    handler = make_tool_handler()
+    runner.result = AgentResult(text="2 events", outcome="tool_result")
+    await handler.handle(make_msg("what meetings do I have today?"), rec.publish)
+    await handler.handle(make_msg("and tomorrow?"), rec.publish)
+    assert _toolkits(runner) == {"googlecalendar"}
+    # Another conversation has no follow-up to continue.
+    await handler.handle(make_msg("and tomorrow?", chat="2002"), rec.publish)
+    assert runner.tools_seen[-1] == []
+
+
+async def test_document_answer_ends_the_tool_follow_up(
+    make_tool_handler, rec: Recorder, runner: FakeRunner, alice: LinkedUser
+) -> None:
+    handler = make_tool_handler()
+    runner.result = AgentResult(text="3 emails", outcome="tool_result")
+    await handler.handle(make_msg("check my inbox"), rec.publish)
+    runner.result = None  # the planner handed over to documents: an ordinary answer
+    await handler.handle(make_msg("and the first one?"), rec.publish)
+    assert _toolkits(runner) == {"gmail"}
+    await handler.handle(make_msg("and the second?"), rec.publish)
+    assert runner.tools_seen[-1] == []
+
+
+async def test_reset_forgets_the_follow_up(
+    make_tool_handler, rec: Recorder, runner: FakeRunner, alice: LinkedUser
+) -> None:
+    handler = make_tool_handler()
+    runner.result = AgentResult(text="3 emails", outcome="tool_result")
+    await handler.handle(make_msg("check my inbox"), rec.publish)
+    await handler.handle(make_msg("/reset"), rec.publish)
+    await handler.handle(make_msg("and the first one?"), rec.publish)
+    assert runner.tools_seen[-1] == []
 
 
 # --- callbacks -----------------------------------------------------------------------------

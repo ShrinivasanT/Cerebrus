@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Any, Literal
 
+from agent import handler as _handler
 from agent.handler import Stores
 from agent.ports import (
     AgentResult,
@@ -28,6 +29,7 @@ from agent.ports import (
     ToolResult,
     ToolSpec,
     ToolUnavailableError,
+    UserProfile,
 )
 from agent.tools import catalog
 from cb_common.chat import InboundChatMessage, OutboundReply
@@ -113,6 +115,19 @@ class FakeIdentityStore:
 
     async def record_failed_link_attempt(self, channel: str, external_id: str) -> None:
         self.failures.append((channel, external_id, datetime.now(tz=UTC)))
+
+
+class FakeProfileStore:
+    """Profiles keyed by user id; ``fail`` makes every lookup raise."""
+
+    def __init__(self) -> None:
+        self.profiles: dict[uuid.UUID, UserProfile] = {}
+        self.fail = False
+
+    async def profile(self, user_id: uuid.UUID) -> UserProfile | None:
+        if self.fail:
+            raise RuntimeError("permission denied")
+        return self.profiles.get(user_id)
 
 
 class FakeMemoryStore:
@@ -379,6 +394,7 @@ class FakeStores:
         self.pending = FakePendingActionStore()
         self.audit = FakeAuditStore()
         self.tool_access = FakeToolAccessStore()
+        self.profiles = FakeProfileStore()
 
     def factory(self, _session: Any) -> Stores:
         return Stores(
@@ -388,6 +404,7 @@ class FakeStores:
             pending=self.pending,
             audit=self.audit,
             tool_access=self.tool_access,
+            profiles=self.profiles,
         )
 
 
@@ -435,6 +452,8 @@ class FakeRunner:
         self.result: AgentResult | None = None
         self.calls: list[tuple[uuid.UUID | None, str, list[HistoryTurn]]] = []
         self.tools_seen: list[list[ToolSpec]] = []
+        self.profiles_seen: list[UserProfile | None] = []
+        self.contexts_seen: list[str | None] = []
 
     async def __call__(
         self,
@@ -445,6 +464,8 @@ class FakeRunner:
     ) -> AgentResult:
         self.calls.append((user_id, question, list(history)))  # type: ignore[call-overload]
         self.tools_seen.append(list(tools))
+        self.profiles_seen.append(_handler._profile.get())
+        self.contexts_seen.append(_handler._tool_context.get())
         if self.result is not None:
             return self.result
         return AgentResult(

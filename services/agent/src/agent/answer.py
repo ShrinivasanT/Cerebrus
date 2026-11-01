@@ -104,6 +104,7 @@ class FakeAnswerer:
         history: Sequence[HistoryTurn],
         chunks: Sequence[RetrievedChunk],
         user_id: uuid.UUID | None = None,
+        profile: str | None = None,
     ) -> Draft:
         keywords = _keywords(question)
         picks: list[str] = []
@@ -152,8 +153,10 @@ class GatewayAnswerer:
         history: Sequence[HistoryTurn],
         chunks: Sequence[RetrievedChunk],
         user_id: uuid.UUID | None = None,
+        profile: str | None = None,
     ) -> dict[str, Any]:
-        messages: list[dict[str, str]] = [{"role": "system", "content": SYSTEM_PROMPT}]
+        system = SYSTEM_PROMPT + (f" {profile}" if profile else "")
+        messages: list[dict[str, str]] = [{"role": "system", "content": system}]
         messages.extend({"role": t.role, "content": t.text} for t in history)
         messages.append({"role": "user", "content": build_user_message(question, chunks)})
         body: dict[str, Any] = {
@@ -180,10 +183,11 @@ class GatewayAnswerer:
         history: Sequence[HistoryTurn],
         chunks: Sequence[RetrievedChunk],
         user_id: uuid.UUID | None = None,
+        profile: str | None = None,
     ) -> Draft:
         status = "error"
         try:
-            resp = await self._post(self._payload(question, history, chunks, user_id))
+            resp = await self._post(self._payload(question, history, chunks, user_id, profile))
             status = str(resp.status_code)
             if resp.is_success:
                 content = resp.json()["choices"][0]["message"]["content"]

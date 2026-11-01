@@ -1,4 +1,5 @@
-"""Authentication: password login, refresh-token rotation, logout, Google Workspace OIDC."""
+"""Authentication: password login, refresh-token rotation, logout, Google OIDC (a Workspace
+domain, or personal accounts when the domain is gmail.com)."""
 
 from typing import Annotated, Any
 
@@ -111,6 +112,19 @@ def _redirect_uri(settings: Any) -> str:
     return f"{_dashboard(settings)}/api/auth/google/callback"
 
 
+# Consumer Google domains. Their accounts carry no ``hd`` claim, so setting one of these as the
+# sign-in domain admits personal accounts instead. Google owns these domains, so a verified
+# address on one is a real personal Google account.
+PERSONAL_GOOGLE_DOMAINS = frozenset({"gmail.com", "googlemail.com"})
+
+
+def _domain_allowed(claims: dict[str, Any], email: str, domain: str) -> bool:
+    hd = str(claims.get("hd") or "").lower()
+    if domain in PERSONAL_GOOGLE_DOMAINS:
+        return not hd and email.rpartition("@")[2] in PERSONAL_GOOGLE_DOMAINS
+    return hd == domain
+
+
 def _login_error(settings: Any, code: str) -> RedirectResponse:
     return RedirectResponse(f"{_dashboard(settings)}/login?error={code}", status_code=302)
 
@@ -118,9 +132,14 @@ def _login_error(settings: Any, code: str) -> RedirectResponse:
 @router.get("/google/start")
 async def google_start(ctx: GoogleContext, request: Request, settings: SettingsDep) -> Any:
     client, config = ctx
-    return await client.authorize_redirect(
-        request, _redirect_uri(settings), hd=config.workspace_domain
+    # ``hd`` only narrows Google's account picker to a Workspace domain; personal accounts have
+    # none. The callback enforces the domain either way.
+    hd = (
+        {}
+        if config.workspace_domain in PERSONAL_GOOGLE_DOMAINS
+        else {"hd": config.workspace_domain}
     )
+    return await client.authorize_redirect(request, _redirect_uri(settings), **hd)
 
 
 @router.get("/google/callback")
@@ -133,7 +152,13 @@ async def google_callback(
     try:
         token = await client.authorize_access_token(request)
     except Exception as exc:  # Authlib raises several OAuth/state error types
-        log.warning("google_callback_failed", error_type=type(exc).__name__)
+        # ``error`` is the OAuth error code (e.g. invalid_client, mismatching_state): never secret.
+        code = getattr(exc, "error", None)
+        log.warning(
+            "google_callback_failed",
+            error_type=type(exc).__name__,
+            error_code=code if isinstance(code, str) else None,
+        )
         return _login_error(settings, "failed")
     claims: dict[str, Any] = dict(token.get("userinfo") or {})
     sub = claims.get("sub")
@@ -142,7 +167,7 @@ async def google_callback(
         return _login_error(settings, "failed")
     if claims.get("email_verified") is not True:
         return _login_error(settings, "unverified")
-    if str(claims.get("hd") or "").lower() != config.workspace_domain:
+    if not _domain_allowed(claims, email, config.workspace_domain):
         return _login_error(settings, "domain")
 
     identity = await session.scalar(

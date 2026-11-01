@@ -32,6 +32,7 @@ from agent.ports import (
     MemoryStore,
     PendingAction,
     PendingActionStore,
+    ProfileStore,
     ToolAccessStore,
     ToolCall,
     ToolError,
@@ -40,6 +41,7 @@ from agent.ports import (
     ToolPlanner,
     ToolResult,
     ToolSpec,
+    UserProfile,
 )
 from agent.ratelimit import SlidingWindowLimiter
 from agent.stores import (
@@ -49,12 +51,14 @@ from agent.stores import (
     SqlIdentityStore,
     SqlMemoryStore,
     SqlPendingActionStore,
+    SqlProfileStore,
     SqlToolAccessStore,
     external_hash,
 )
 from agent.tool_flow import Reply, ToolContext, connect_reply, propose
 from agent.tool_formatting import render_result
 from agent.tools import catalog
+from agent.tools.intent import RecentToolkits, match_toolkits
 from cb_common.chat import Button, InboundChatMessage, OutboundReply
 from cb_common.logging import get_logger
 from cb_common.spans import NullSpanRecorder, SpanRecorder
@@ -69,6 +73,8 @@ RunQuestion = Callable[
 # The planner's "connected accounts" sentence for the message being answered. A context variable
 # rather than a RunQuestion argument, so injected runners (tests) keep their signature.
 _tool_context: ContextVar[str | None] = ContextVar("agent_tool_context", default=None)
+# The linked user's own profile for the message being answered, for the same reason.
+_profile: ContextVar[UserProfile | None] = ContextVar("agent_profile", default=None)
 CONNECTIONS_CACHE_SECONDS = 60.0
 
 
@@ -92,6 +98,7 @@ class Stores:
     pending: PendingActionStore
     audit: AuditStore
     tool_access: ToolAccessStore | None = None  # None: no tool policies (read and write)
+    profiles: ProfileStore | None = None  # None: the model is not told who is asking
 
 
 StoresFactory = Callable[[Any], Stores]
@@ -105,6 +112,7 @@ def sql_stores(session: Any) -> Stores:
         pending=SqlPendingActionStore(session),
         audit=SqlAuditStore(session),
         tool_access=SqlToolAccessStore(session),
+        profiles=SqlProfileStore(session),
     )
 
 
@@ -151,6 +159,7 @@ class MessageHandler:
         self._limiter = limiter or SlidingWindowLimiter(config.rate_limit_per_minute)
         self._spans: SpanRecorder = spans or NullSpanRecorder()
         self._connections_cache: dict[UUID, tuple[float, str | None]] = {}
+        self._recent_toolkits = RecentToolkits()
         self._live = _Live(
             LiveParts(
                 answerer=answerer,
@@ -197,6 +206,7 @@ class MessageHandler:
                     history=history,
                     tools=tools,
                     tool_context=_tool_context.get(),
+                    profile=_profile.get(),
                 )
 
             live.run_question = run
@@ -284,6 +294,8 @@ class MessageHandler:
                             tools_configured=self._tools_configured(live),
                         )
                         outcome = f"command:{cmd.name}"
+                        if cmd.name in ("reset", "unlink"):
+                            self._recent_toolkits.forget(msg.channel, msg.conversation_ref)
                     elif user is not None and user.status != "active":
                         reply, outcome = Reply(NOT_ACTIVE_TEXT), "not_active"
                     else:
@@ -335,23 +347,41 @@ class MessageHandler:
             since=since,
         )
         tools: list[ToolSpec] = []
-        if ctx is not None and ctx.toolkits:
+        routed = self._route_toolkits(msg, ctx)
+        if ctx is not None and routed:
             try:
-                specs = await ctx.gateway.tools(ctx.user_id, ctx.toolkits)
+                specs = await ctx.gateway.tools(ctx.user_id, routed)
                 # Read-only toolkits: the planner never sees their write tools.
                 tools = [
                     t
                     for t in specs
-                    if t.toolkit in ctx.toolkits and not (t.write and t.toolkit in ctx.read_only)
+                    if t.toolkit in routed and not (t.write and t.toolkit in ctx.read_only)
                 ]
             except ToolError:
                 tools = []  # documents still work
-        token = _tool_context.set(await self._connected_sentence(ctx) if tools else None)
+        profile = await self._load_profile(stores, user)
+        planner_context = " ".join(
+            s
+            for s in (
+                await self._connected_sentence(ctx) if tools else None,
+                profile.sentence() if tools and profile is not None else None,
+            )
+            if s
+        )
+        token = _tool_context.set(planner_context or None)
+        profile_token = _profile.set(profile)
         try:
             result = await self._question_runner(live)(user_id, msg.text, history, tools)
         finally:
+            _profile.reset(profile_token)
             _tool_context.reset(token)
-        if result.outcome == "answered":
+        # A tool outcome keeps its toolkits for the follow-up; anything else ends the thread.
+        tool_outcome = result.outcome in ("tool_result", "approval_needed", "needs_connection")
+        self._recent_toolkits.set(
+            msg.channel, msg.conversation_ref, routed if tools and tool_outcome else ()
+        )
+        # Tool turns are remembered too, so "yes, send it" can refer to the draft just shown.
+        if result.outcome in ("answered", "tool_result", "approval_needed"):
             await stores.memory.append(
                 msg.channel,
                 msg.conversation_ref,
@@ -366,6 +396,30 @@ class MessageHandler:
                 ],
             )
         return result
+
+    @staticmethod
+    async def _load_profile(stores: Stores, user: LinkedUser | None) -> UserProfile | None:
+        """The linked, active user's own profile; None for anyone else or on a lookup failure
+        (the answer then just does not know who is asking)."""
+        if user is None or user.status != "active" or stores.profiles is None:
+            return None
+        try:
+            return await stores.profiles.profile(user.user_id)
+        except Exception:
+            log.warning("profile_lookup_failed")
+            return None
+
+    def _route_toolkits(self, msg: InboundChatMessage, ctx: ToolContext | None) -> list[str]:
+        """The allowed toolkits this message needs: those it mentions, else (a follow-up) those
+        the conversation used last. Empty sends it to documents only, so the tool planner's
+        LLM call and its schemas are skipped."""
+        if ctx is None or not ctx.toolkits:
+            return []
+        named = match_toolkits(msg.text, ctx.toolkits)
+        if named:
+            return named
+        recent = self._recent_toolkits.get(msg.channel, msg.conversation_ref)
+        return [t for t in ctx.toolkits if t in recent]
 
     async def _connected_sentence(self, ctx: ToolContext | None) -> str | None:
         """ "Connected accounts: ..." for the planner, cached per user for a minute. Names only;

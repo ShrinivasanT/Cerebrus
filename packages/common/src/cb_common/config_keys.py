@@ -323,7 +323,7 @@ REGISTRY: tuple[ConfigKey, ...] = (
         "str",
         (CONTROL_PLANE,),
         "Workspace domain",
-        "Only Google accounts from this domain may sign in.",
+        "Only Google accounts from this domain may sign in. Use gmail.com for personal accounts.",
         env="GOOGLE_WORKSPACE_DOMAIN",
         pattern="domain",
     ),

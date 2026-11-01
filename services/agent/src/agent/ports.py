@@ -101,8 +101,10 @@ class Answerer(Protocol):
         history: Sequence[HistoryTurn],
         chunks: Sequence[RetrievedChunk],
         user_id: uuid.UUID | None = None,
+        profile: str | None = None,
     ) -> Draft:
-        """``user_id`` only labels the LLM call (per-user cost); it never reaches the prompt."""
+        """``user_id`` only labels the LLM call (per-user cost); it never reaches the prompt.
+        ``profile`` is ``UserProfile.sentence()`` for the system prompt (who is asking)."""
         ...
 
 
@@ -250,12 +252,37 @@ class AgentState(TypedDict, total=False):
     tools: list[ToolSpec]  # allowed for this user; empty = no planner, docs only
     tool_context: str  # which accounts are connected (planner system prompt); optional
     plan: PlanOutcome
+    profile: UserProfile  # the linked, active user's own profile; optional
 
 
 class LinkedUser(BaseModel):
     user_id: uuid.UUID
     email: str
     status: str  # pending | active | disabled
+
+
+class UserProfile(BaseModel):
+    """Who the model is talking to: only the asking user's own record, never anyone else's."""
+
+    model_config = ConfigDict(frozen=True)
+
+    email: str
+    name: str | None = None
+    roles: list[str] = Field(default_factory=list)
+    departments: list[str] = Field(default_factory=list)
+
+    def sentence(self) -> str:
+        """One line for a system prompt."""
+        who = f"{self.name} ({self.email})" if self.name else self.email
+        roles = ", ".join(self.roles) or "none"
+        departments = ", ".join(self.departments) or "none"
+        return f"The user is {who}; roles: {roles}; departments: {departments}."
+
+
+class ProfileStore(Protocol):
+    async def profile(self, user_id: uuid.UUID) -> UserProfile | None:
+        """The user's name, email, role and department names; None if there is no such user."""
+        ...
 
 
 class RedeemResult(StrEnum):
@@ -425,6 +452,7 @@ __all__ = [
     "PendingActionStore",
     "PendingStatus",
     "PlanOutcome",
+    "ProfileStore",
     "RedeemResult",
     "RetrievedChunk",
     "ToolAccess",
@@ -438,4 +466,5 @@ __all__ = [
     "ToolSpec",
     "ToolUnavailableError",
     "ToolkitConnection",
+    "UserProfile",
 ]

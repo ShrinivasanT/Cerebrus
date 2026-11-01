@@ -40,6 +40,9 @@ def alice(stores: FakeStores, gateway: StubToolGateway) -> LinkedUser:
     return USER
 
 
+TOOLS_Q = "any new email, meetings or github issues?"  # names every toolkit
+
+
 def _slugs(runner: FakeRunner) -> set[str]:
     return {t.slug for t in runner.tools_seen[-1]}
 
@@ -47,7 +50,7 @@ def _slugs(runner: FakeRunner) -> set[str]:
 async def test_no_rules_keeps_read_and_write(
     make_tool_handler, rec: Recorder, runner: FakeRunner, alice: LinkedUser
 ) -> None:
-    await make_tool_handler().handle(make_msg("q"), rec.publish)
+    await make_tool_handler().handle(make_msg(TOOLS_Q), rec.publish)
     assert {"GITHUB_CREATE_AN_ISSUE", "GITHUB_LIST_PULL_REQUESTS"} <= _slugs(runner)
 
 
@@ -61,7 +64,7 @@ async def test_none_removes_the_toolkit(
 ) -> None:
     stores.tool_access.set(USER.user_id, {"github": "none"})
     handler = make_tool_handler()
-    await handler.handle(make_msg("q"), rec.publish)
+    await handler.handle(make_msg(TOOLS_Q), rec.publish)
     slugs = _slugs(runner)
     assert not any(s.startswith("GITHUB_") for s in slugs)
     assert "GMAIL_FETCH_EMAILS" in slugs  # other toolkits are untouched
@@ -83,7 +86,7 @@ async def test_read_hides_writes_and_refuses_tool_writes(
 ) -> None:
     stores.tool_access.set(USER.user_id, {"github": "read"})
     handler = make_tool_handler()
-    await handler.handle(make_msg("q"), rec.publish)
+    await handler.handle(make_msg(TOOLS_Q), rec.publish)
     slugs = _slugs(runner)
     assert "GITHUB_LIST_PULL_REQUESTS" in slugs
     assert "GITHUB_CREATE_AN_ISSUE" not in slugs
@@ -111,7 +114,7 @@ async def test_all_toolkits_denied_gives_documents_only(
     stores.tool_access.set(
         USER.user_id, {"github": "none", "gmail": "none", "googlecalendar": "none"}
     )
-    await make_tool_handler().handle(make_msg("q"), rec.publish)
+    await make_tool_handler().handle(make_msg(TOOLS_Q), rec.publish)
     assert runner.tools_seen == [[]]
 
 

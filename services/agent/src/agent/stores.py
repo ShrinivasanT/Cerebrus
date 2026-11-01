@@ -1,6 +1,7 @@
 """SQL adapters for the agent's ports. All SQL lives here.
 
-The ``agent_service`` role can SELECT control.users(id, email, status) and control.identities,
+The ``agent_service`` role can SELECT control.users(id, email, status, name), control.identities,
+role and department names and memberships (for the user's own profile),
 EXECUTE the link functions and ``control.record_tool_audit``, and SELECT/INSERT/DELETE on agent.*.
 UPDATE is limited to ``pending_actions(status, decided_at, arguments)``.
 """
@@ -25,6 +26,7 @@ from agent.ports import (
     RedeemResult,
     ToolAccess,
     ToolCall,
+    UserProfile,
 )
 from cb_common.models.agent import (
     ConversationTurn,
@@ -32,7 +34,14 @@ from cb_common.models.agent import (
     ProcessedMessage,
 )
 from cb_common.models.agent import PendingAction as PendingActionRow
-from cb_common.models.control import Identity, User
+from cb_common.models.control import (
+    Department,
+    Identity,
+    Role,
+    User,
+    UserDepartment,
+    UserRole,
+)
 
 
 def external_hash(channel: str, external_id: str) -> str:
@@ -118,6 +127,42 @@ class SqlIdentityStore:
             pg_insert(LinkAttempt).values(
                 channel=channel, external_hash=external_hash(channel, external_id)
             )
+        )
+
+
+class SqlProfileStore:
+    def __init__(self, session: AsyncSession) -> None:
+        self._s = session
+
+    async def profile(self, user_id: uuid.UUID) -> UserProfile | None:
+        # A savepoint: a failure (say, grants not migrated yet) must not abort the message's
+        # transaction, which the caller carries on with.
+        async with self._s.begin_nested():
+            return await self._profile(user_id)
+
+    async def _profile(self, user_id: uuid.UUID) -> UserProfile | None:
+        row = (
+            await self._s.execute(select(User.email, User.name).where(User.id == user_id))
+        ).first()
+        if row is None:
+            return None
+        roles = await self._s.scalars(
+            select(Role.name)
+            .join(UserRole, UserRole.role_id == Role.id)
+            .where(UserRole.user_id == user_id)
+            .order_by(Role.name)
+        )
+        departments = await self._s.scalars(
+            select(Department.name)
+            .join(UserDepartment, UserDepartment.department_id == Department.id)
+            .where(UserDepartment.user_id == user_id)
+            .order_by(Department.name)
+        )
+        return UserProfile(
+            email=str(row.email),
+            name=row.name or None,
+            roles=list(roles),
+            departments=list(departments),
         )
 
 

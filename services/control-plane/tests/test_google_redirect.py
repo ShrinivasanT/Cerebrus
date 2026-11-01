@@ -49,11 +49,13 @@ def _claims(**override: Any) -> dict[str, Any]:
     return {**base, **override}
 
 
-def _patch_oidc(monkeypatch: pytest.MonkeyPatch, fake: FakeGoogle | None) -> None:
+def _patch_oidc(
+    monkeypatch: pytest.MonkeyPatch, fake: FakeGoogle | None, domain: str = TEST_DOMAIN
+) -> None:
     values: dict[str, Any] = {
         "oidc.client_id": "cid" if fake else None,
         "oidc.client_secret": "csecret" if fake else None,
-        "oidc.workspace_domain": TEST_DOMAIN,
+        "oidc.workspace_domain": domain,
     }
 
     async def effective_value(*args: Any) -> Any:
@@ -128,6 +130,49 @@ async def test_callback_error_codes(
     assert resp.status_code == 302
     assert resp.headers["location"] == f"{DASHBOARD}/login?error={code}"
     assert "set-cookie" not in resp.headers
+
+
+async def test_personal_domain_start_sends_no_hd(
+    unit_client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = FakeGoogle()
+    _patch_oidc(monkeypatch, fake, domain="gmail.com")
+    resp = await unit_client.get("/auth/google/start")
+    assert resp.status_code in (302, 307)
+    assert "hd" not in fake.redirect
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"hd": "corp.test", "email": "a@corp.test"},  # a Workspace account
+        {"hd": None, "email": "a@corp.test"},  # a personal account on a non-Gmail address
+        {"hd": "gmail.com", "email": "a@gmail.com"},  # never a real claim: refuse anyway
+    ],
+)
+async def test_personal_domain_refuses_other_accounts(
+    unit_client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch, override: dict[str, Any]
+) -> None:
+    _patch_oidc(monkeypatch, FakeGoogle(_claims(**override)), domain="gmail.com")
+    resp = await unit_client.get("/auth/google/callback")
+    assert resp.headers["location"] == f"{DASHBOARD}/login?error=domain"
+
+
+@pytest.mark.parametrize(
+    ("claims", "domain", "allowed"),
+    [
+        ({"hd": "corp.test"}, "corp.test", True),
+        ({}, "corp.test", False),
+        ({}, "gmail.com", True),
+        ({"hd": None}, "googlemail.com", True),
+        ({"hd": "corp.test"}, "gmail.com", False),
+    ],
+)
+def test_domain_allowed(claims: dict[str, Any], domain: str, allowed: bool) -> None:
+    from control_plane.routers.auth import _domain_allowed
+
+    email = "a@corp.test" if claims.get("hd") else "a@gmail.com"
+    assert _domain_allowed(claims, email, domain) is allowed
 
 
 async def test_callback_authlib_failure_redirects_failed(

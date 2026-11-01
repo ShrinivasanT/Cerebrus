@@ -19,6 +19,9 @@ DENIED = [
     "SELECT count(*) FROM brain.documents",
     "SELECT password_hash FROM control.users",
     "SELECT * FROM control.users",
+    "SELECT description FROM control.roles",
+    "UPDATE control.users SET name = 'x'",
+    "DELETE FROM control.user_roles",
     "INSERT INTO control.identities (user_id, provider, external_id) "
     "VALUES (gen_random_uuid(), 'telegram', 'x')",
     "INSERT INTO control.link_codes (user_id, channel, code_hash, expires_at) "
@@ -53,3 +56,17 @@ async def test_agent_service_can_use_its_own_tables(stack: Stack) -> None:
         )
         await conn.execute(text("SELECT id, email, status FROM control.users LIMIT 1"))
         await conn.execute(text("SELECT user_id FROM control.identities LIMIT 1"))
+        # The user's own profile (0007): names and memberships only.
+        await conn.execute(text("SELECT name FROM control.users LIMIT 1"))
+        await conn.execute(
+            text(
+                "SELECT r.name FROM control.roles r "
+                "JOIN control.user_roles ur ON ur.role_id = r.id LIMIT 1"
+            )
+        )
+        await conn.execute(
+            text(
+                "SELECT d.name FROM control.departments d "
+                "JOIN control.user_departments ud ON ud.department_id = d.id LIMIT 1"
+            )
+        )

@@ -1,5 +1,8 @@
-"""The agent's LangGraph: filter_history -> [plan] -> retrieve -> answer -> check_citations ->
-format.
+"""The agent's LangGraph: filter_history -> [plan | profile] -> retrieve -> answer ->
+check_citations -> format.
+
+``profile`` answers questions about the user themself ("what is my role?") from their own
+profile and ends the turn; it runs only for a linked, active user and never with tools.
 
 The optional ``plan`` node (Phase 5) runs only when the user has tools and a planner and gateway
 are wired. It either hands over to the unchanged documents path or finishes the turn itself
@@ -40,7 +43,9 @@ from agent.ports import (
     ToolResult,
     ToolSpec,
     ToolUnavailableError,
+    UserProfile,
 )
+from agent.profile import is_about_self, render_profile
 from agent.tool_formatting import clean_text, render_connect, render_proposal
 from agent.tools.catalog import is_write
 from cb_common.logging import get_logger
@@ -193,12 +198,22 @@ def build_graph(
             return {"chunks": [], "result": _NOT_FOUND}
         return {"chunks": unique}
 
+    async def profile_node(state: AgentState) -> dict[str, Any]:
+        profile = state["profile"]
+        return {"result": AgentResult(text=render_profile(profile), outcome="answered")}
+
     async def answer(state: AgentState) -> dict[str, Any]:
         user_id = state.get("user_id")
+        profile = state.get("profile")
         try:
             async with rec.span("llm.answer", user_id=user_id):
                 draft = await answerer.answer(
-                    state["question"], state.get("history", []), state["chunks"], user_id
+                    state["question"],
+                    state.get("history", []),
+                    state["chunks"],
+                    user_id,
+                    # Only when set, so answerers written before the profile keep working.
+                    **({"profile": profile.sentence()} if profile is not None else {}),
                 )
         except Exception:
             logger.warning("answerer_failed")
@@ -249,17 +264,23 @@ def build_graph(
 
     def after_history(state: AgentState) -> str:
         use_tools = bool(state.get("tools")) and planner is not None and tool_gateway is not None
-        return "plan" if use_tools else "retrieve"
+        if use_tools:
+            return "plan"
+        if state.get("profile") is not None and is_about_self(state["question"]):
+            return "profile"
+        return "retrieve"
 
     g: StateGraph[AgentState] = StateGraph(AgentState)
     g.add_node("filter_history", filter_history)
     g.add_node("plan", plan)
+    g.add_node("profile", profile_node)
     g.add_node("retrieve", retrieve)
     g.add_node("answer", answer)
     g.add_node("check_citations", check_citations)
     g.add_node("format", format_node)
     g.add_edge(START, "filter_history")
-    g.add_conditional_edges("filter_history", after_history, ["plan", "retrieve"])
+    g.add_conditional_edges("filter_history", after_history, ["plan", "profile", "retrieve"])
+    g.add_edge("profile", END)
     g.add_conditional_edges("plan", done_or("retrieve"), ["retrieve", END])
     g.add_conditional_edges("retrieve", done_or("answer"), ["answer", END])
     g.add_edge("answer", "check_citations")
@@ -276,6 +297,7 @@ async def answer_question(
     history: Sequence[HistoryTurn],
     tools: Sequence[ToolSpec] = (),
     tool_context: str | None = None,
+    profile: UserProfile | None = None,
 ) -> AgentResult:
     state: AgentState = {
         "user_id": user_id,
@@ -285,6 +307,8 @@ async def answer_question(
     }
     if tool_context:
         state["tool_context"] = tool_context
+    if profile is not None:
+        state["profile"] = profile
     final = await graph.ainvoke(state)
     result = final.get("result")
     if not isinstance(result, AgentResult):
