@@ -52,7 +52,7 @@ export default function ToolPoliciesPage() {
   }
   return (
     <div className="stack">
-      <PageHeader eyebrow="People & access" title="Tool policies" lead="Who may use each toolkit, read-only or with writes." />
+      <PageHeader title="Tool policies" lead="Who may use each toolkit, read-only or with writes." />
       <p className="muted">
         A toolkit with no rules is available to every active user. Once a toolkit has any rule, only
         users matching a rule can use it (read or write).

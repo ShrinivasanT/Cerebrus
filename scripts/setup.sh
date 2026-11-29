@@ -415,6 +415,6 @@ Demo mode (GOOGLE_DRIVE_MODE=fake): the built-in Acme Robotics Drive is being in
 embeddings, which costs nothing.
   make brain-status                         ingestion counts
   make demo-drive ARGS="list"               simulate Drive edits and sharing changes
-  docs/third-party-setup.md                 connect your own Google Drive
+  docs/guide/configuration.html             connect your own Google Drive
 DEMO
 fi

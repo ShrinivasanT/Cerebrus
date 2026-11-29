@@ -12,9 +12,8 @@ export default function ConnectorsPage() {
   return (
     <div className="stack loose">
       <PageHeader
-        eyebrow="System"
         title="Connectors"
-        lead="Where the company brain gets its knowledge, and which accounts people can connect."
+        lead="Where Cerebrus gets its knowledge, and which accounts people can connect."
       />
       {connected ? (
         <div className="notice ok" role="status">

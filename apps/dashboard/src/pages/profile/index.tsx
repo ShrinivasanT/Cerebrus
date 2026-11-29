@@ -21,7 +21,7 @@ export default function ProfilePage() {
   const a = access.data;
   return (
     <div className="stack loose">
-      <PageHeader eyebrow="Workspace" title="Profile" lead="Your account and what the company brain lets you see. Only an admin can change this." />
+      <PageHeader title="Profile" lead="Your account and what Cerebrus lets you see. Only an admin can change this." />
       {access.error ? <p className="error" role="alert">{errorMessage(access.error)}</p> : null}
       <div className="grid-2">
         <section className="card stack" aria-label="Account">

@@ -100,7 +100,7 @@ export default function RolesPage() {
   }
   return (
     <div className="stack">
-      <PageHeader eyebrow="People & access" title="Roles" lead="Roles grant document and tool access through policies." />
+      <PageHeader title="Roles" lead="Roles grant document and tool access through policies." />
       <form className="row" onSubmit={submit} aria-label="Create role">
         <label>
           Name

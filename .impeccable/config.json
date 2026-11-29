@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "tight-leading",
+        "value": "*",
+        "files": [
+          "docs/index.html"
+        ],
+        "createdAt": "2026-11-29T15:35:00.205Z",
+        "reason": "Claude decided: manifesto is 28-52px display text at line-height 1.2, not body copy"
+      }
+    ]
+  }
+}

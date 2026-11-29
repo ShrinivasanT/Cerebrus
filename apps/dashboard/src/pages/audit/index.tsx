@@ -47,7 +47,7 @@ export default function AuditPage() {
 
   return (
     <div className="stack">
-      <PageHeader eyebrow="Insights" title="Audit log" lead="Every admin and security-relevant action, newest first." />
+      <PageHeader title="Audit log" lead="Every admin and security-relevant action, newest first." />
       <form
         className="filters"
         onSubmit={(e) => {

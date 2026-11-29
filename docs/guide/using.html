@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Using Cerebrus · Cerebrus docs</title>
+<meta name="description" content="The dashboard, the user portal, the Telegram bot and approved actions." />
+<meta name="theme-color" content="#f7f7f7" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23F6C90E'/%3E%3Cpath d='M13 9a3 3 0 0 0-3 3 3 3 0 0 0-2 5.2A3.5 3.5 0 0 0 11.5 23 3 3 0 0 0 16 24.5v-13A2.5 2.5 0 0 0 13 9Zm6 0a3 3 0 0 1 3 3 3 3 0 0 1 2 5.2A3.5 3.5 0 0 1 20.5 23 3 3 0 0 1 16 24.5' fill='none' stroke='%23303841' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="preload" href="../assets/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="../assets/site.css" />
+<link rel="stylesheet" href="../assets/docs.css" />
+</head>
+<body>
+<header class="topbar">
+  <a class="wordmark" href="../"><span class="wordmark-mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3A2.5 2.5 0 0 0 7 5.5 2.5 2.5 0 0 0 4.5 10a3 3 0 0 0 .5 5.5A3 3 0 0 0 9.5 21 2.5 2.5 0 0 0 12 19V5.5A2.5 2.5 0 0 0 9.5 3Z"/><path d="M14.5 3A2.5 2.5 0 0 1 17 5.5 2.5 2.5 0 0 1 19.5 10a3 3 0 0 1-.5 5.5A3 3 0 0 1 14.5 21 2.5 2.5 0 0 1 12 19"/></svg></span>Cerebrus <small>Docs</small></a>
+  <nav aria-label="Site">
+    <a class="hide-sm" href="../">Home</a>
+    <a class="hide-sm" href="https://github.com/ShrinivasanT/Cerebrus">GitHub</a>
+    <button class="menu-toggle" type="button" aria-expanded="false">Menu</button>
+  </nav>
+</header>
+<div class="docs">
+  <aside class="side" aria-label="Docs"><p class="nav-label">Guide</p><ul><li><a href="./">Getting started</a></li><li><a href="using.html">Using Cerebrus</a></li><li><a href="access-control.html">Access control</a></li><li><a href="configuration.html">Configuration</a></li><li><a href="development.html">Development</a></li><li><a href="architecture.html">Architecture</a></li></ul><p class="nav-label">Project</p><ul><li><a href="https://github.com/ShrinivasanT/Cerebrus/blob/main/ROADMAP.md">Roadmap</a></li><li><a href="https://github.com/ShrinivasanT/Cerebrus">GitHub</a></li><li><a href="../">Home</a></li></ul></aside>
+  <main class="prose" id="main">
+<h1>Using Cerebrus</h1>
+<p class="lede">One dashboard serves two kinds of people. Admins get the admin console plus a "My view" group; everyone else sees only their own pages. People ask questions in Telegram.</p>
+
+<h2 id="admin-console">Admin console</h2>
+<p>Admins manage the system here without editing config files: users and signup approvals, roles, departments, levels and document policies, tool policies, LLM keys and models, Google Drive and Telegram settings, service status, usage and cost, traces and the audit log.</p>
+<figure>
+  <img src="../media/users.jpg" alt="Users page: status, roles, departments and what each person connected, with Approve and Reject for pending accounts" width="1600" height="1000" loading="lazy" />
+  <figcaption>Users: approve signups, set roles and departments, see each person's connections.</figcaption>
+</figure>
+<figure>
+  <img src="../media/usage-dark.jpg" alt="Usage and cost: spend, requests, failures and tokens, daily spend by service, top users" width="1600" height="1000" loading="lazy" />
+  <figcaption>Usage and cost by service, model and person. The dashboard follows the system's light or dark mode.</figcaption>
+</figure>
+<p>Usage and cost come from read-only views over LiteLLM's database; they exclude prompt and response text. Traces come from a small span table that stores ids, timings and counts, never message text. Spans are kept for <code>OBS_SPAN_RETENTION_DAYS</code> days (14 by default).</p>
+
+<h2 id="user-portal">User portal</h2>
+<p>Every API behind these pages (<code>/me/*</code>) takes the user from the login token, never from a parameter, so nobody can ask for someone else's data.</p>
+<table>
+  <thead><tr><th>Page</th><th>What it shows</th></tr></thead>
+  <tbody>
+    <tr><td>Home</td><td>Your messages, LLM calls, tool calls, tokens and cost over 30 days, with a daily graph and a setup checklist</td></tr>
+    <tr><td>Connections</td><td>Link Telegram, and connect or disconnect Google Drive, Gmail and Calendar</td></tr>
+    <tr><td>My traces</td><td>Each conversation step by step: search, tools and LLM calls, with timings</td></tr>
+    <tr><td>Profile</td><td>Your roles and departments, the highest document level you can read per source, and your tool access</td></tr>
+  </tbody>
+</table>
+<figure>
+  <img src="../media/trace.jpg" alt="A trace waterfall: agent.message with planning, search, verification and LLM calls, with tokens and cost" width="1600" height="1000" loading="lazy" />
+  <figcaption>My traces: one answer, from planning to the final LLM call.</figcaption>
+</figure>
+
+<h3>Onboarding</h3>
+<p>After an admin approves a new account, the first sign-in opens a short wizard: link a chat app, connect your accounts, done. Every step can be skipped and done later from Connections. Admins skip the wizard.</p>
+
+<h3>Two kinds of provider</h3>
+<table>
+  <thead><tr><th>Level</th><th>Providers</th><th>Whose account</th></tr></thead>
+  <tbody>
+    <tr><td>User</td><td>Google Drive, Gmail, Google Calendar</td><td>Each person connects their own</td></tr>
+    <tr><td>Org</td><td>GitHub</td><td>One shared account the admin connects under Connectors; tool policies decide who may read or write</td></tr>
+  </tbody>
+</table>
+<p>The split lives in <code>packages/common/src/cb_common/providers.py</code>; moving a provider is a one-line change.</p>
+<p><strong>Your own Google Drive</strong> is indexed into the shared brain. Drive sharing still decides who can find each file, so a colleague the file is shared with finds it too and nobody else does. A file several people connect is stored once, and it is deleted when the last person who can read it disconnects. Admins switch personal Drives on under <strong>Connectors → Providers</strong>; for real Google accounts, first add <code>DASHBOARD_URL/api/me/connections/google_drive/callback</code> as an authorised redirect URI on the OAuth client.</p>
+
+<h3>Try the whole path</h3>
+<ol>
+  <li>Sign up at <code>http://localhost:3000/signup</code> with an address on <code>SIGNUP_ALLOWED_DOMAINS</code>.</li>
+  <li>As the admin, approve the user under Users and give them the <code>member</code> role and a department.</li>
+  <li>Give them a demo file: <code>make demo-drive ARGS="share slides_q3_roadmap user THEIR_EMAIL"</code>.</li>
+  <li>Sign in as the new user. The wizard opens: link Telegram, connect Google Drive, finish.</li>
+  <li>Ask the bot "What is on the Q3 roadmap?". The answer cites the file, and Home and My traces show the message.</li>
+</ol>
+<p>With the fake modes on, <code>make smoke</code> runs this whole flow, including a check that another user gets a 404 on the trace.</p>
+
+<h2 id="the-bot">The bot</h2>
+<h3>Fake mode</h3>
+<p>The default <code>TELEGRAM_MODE=fake</code> needs no Telegram account. <code>make chat</code> plays a Telegram user through the real gateway and agent. Unlinked users are anonymous and see only Public content.</p>
+<pre><code>make link-code WHO=alice@demo.test                   <span class="c"># prints "code: XXXXX-XXXXX"</span>
+make chat FROM=1001 MSG="/link XXXXX-XXXXX"          <span class="c"># linked as alice</span>
+make chat FROM=1001 MSG="robot arm gripper torque"   <span class="c"># cited answer from the Drive</span>
+make chat FROM=1001 MSG="/unlink"</code></pre>
+<p><code>FROM</code> is any fake Telegram user id. With <code>AGENT_LLM_BACKEND=fake</code> answers are extractive: the agent quotes the best search results with their sources and spends nothing. <code>AGENT_LLM_BACKEND=gateway</code> writes answers with your chat model and spends money, capped by <code>AGENT_LLM_BUDGET_USD</code>.</p>
+
+<h3>Real Telegram</h3>
+<p>Create a bot with BotFather, put the token in the dashboard (or <code>TELEGRAM_BOT_TOKEN</code>), and set the mode to <code>polling</code>. The bot only answers direct messages. People link their account from the onboarding wizard or Connections: a one-time code with an <strong>Open in Telegram</strong> button sends <code>/start CODE</code> to the bot (typing <code>/link CODE</code> works too). Webhook mode is covered in <a href="configuration.html#telegram">Configuration</a>.</p>
+
+<h2 id="actions">Actions and approvals</h2>
+<p>A linked, active user can ask the bot to act on their own Gmail and Google Calendar, and on GitHub through the company's shared account. Reads (list emails, events, issues, pull requests) run at once. Every write (send or draft an email, create an event, create an issue) first shows the exact arguments with Approve and Reject buttons, and nothing runs until you tap Approve. Unlinked and pending users get no tools.</p>
+<p>The button is bound to the user and chat that asked, expires after <code>TOOL_APPROVAL_TTL_MINUTES</code> (10 by default), and works once: the action is marked as executing before it runs, so a double tap or a retry cannot repeat it. Tool results are treated as untrusted text, and the audit log records each propose, approve, reject and execute without arguments.</p>
+
+<h3>Try it in fake mode</h3>
+<p>With <code>COMPOSIO_MODE=fake</code>, accounts "connect" instantly, reads return fictional data, and writes only append a line to a log file in the agent container.</p>
+<pre><code><span class="c"># As admin first: Connectors → Providers → GitHub → Connect shared account</span>
+make chat FROM=1001 MSG='/tool GITHUB_LIST_REPOSITORY_ISSUES {"owner":"acme","repo":"demo"}'
+make chat FROM=1001 MSG='/connect gmail'
+make chat FROM=1001 MSG='/tool GITHUB_CREATE_AN_ISSUE {"owner":"acme","repo":"demo","title":"Hi"}'
+make approve FROM=1001                               <span class="c"># or: make reject FROM=1001</span>
+docker compose exec -T agent cat /var/lib/agent/fake-composio.jsonl</code></pre>
+<p>Commands: <code>/tool SLUG {json}</code>, <code>/connect &lt;toolkit&gt;</code>, <code>/connections</code>, <code>/disconnect &lt;toolkit&gt;</code>.</p>
+<div class="note warn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg><p><strong>Live mode acts on real accounts.</strong> With <code>COMPOSIO_MODE=live</code> an approved write really sends the email or creates the issue, as the person who approved it. With <code>AGENT_LLM_BACKEND=gateway</code> the model can also pick tools from plain questions; it can only propose writes, never run them.</p></div>
+
+<nav class="pager" aria-label="Pages"><a href="./"><small>Previous</small>Getting started</a><a href="access-control.html"><small>Next</small>Access control</a></nav>
+  </main>
+  <aside class="outline" aria-label="On this page"><p class="nav-label">On this page</p><ul></ul></aside>
+</div>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

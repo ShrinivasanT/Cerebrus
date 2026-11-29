@@ -70,7 +70,7 @@ export function ChannelsCard() {
       <div className="card-head">
         <div>
           <h2>Chat channels</h2>
-          <div className="sub">Link a chat app to ask the company brain questions from your phone.</div>
+          <div className="sub">Link a chat app to ask Cerebrus questions from your phone.</div>
         </div>
       </div>
       {channels.isPending ? <Loading /> : null}

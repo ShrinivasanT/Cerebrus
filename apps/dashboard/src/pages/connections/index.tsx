@@ -17,9 +17,8 @@ export default function ConnectionsPage() {
   return (
     <div className="stack loose">
       <PageHeader
-        eyebrow="Workspace"
         title="Connections"
-        lead="Link a chat app to talk to the company brain, and connect your own accounts so answers can use your files, mail and calendar."
+        lead="Link a chat app to talk to Cerebrus, and connect your own accounts so answers can use your files, mail and calendar."
       />
       {connected ? (
         <div className="notice ok" role="status">

@@ -65,7 +65,7 @@ export default function UsagePage() {
     <div className="stack">
       <div className="row">
         <div style={{ marginRight: "auto" }}>
-          <PageHeader eyebrow="Insights" title="Usage & cost" lead="Org-wide LLM spend, tokens and budgets, including ingestion." />
+          <PageHeader title="Usage & cost" lead="Org-wide LLM spend, tokens and budgets, including ingestion." />
         </div>
         <label>
           Period

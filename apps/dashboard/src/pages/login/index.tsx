@@ -44,7 +44,7 @@ export default function LoginPage() {
     <AuthLayout>
       <div>
         <h1>Welcome back</h1>
-        <p className="lead">Sign in to your company brain.</p>
+        <p className="lead">Sign in to Cerebrus, your company brain.</p>
       </div>
       {urlError && (
         <p className="error" role="alert">

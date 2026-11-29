@@ -56,7 +56,7 @@ export default function PoliciesPage() {
   }
   return (
     <div className="stack">
-      <PageHeader eyebrow="People & access" title="Document policies" lead="Who may read which classification level, per source." />
+      <PageHeader title="Document policies" lead="Who may read which classification level, per source." />
       <p className="muted">
         Each policy lets people matching the role and department read documents of a source type up
         to a maximum level.

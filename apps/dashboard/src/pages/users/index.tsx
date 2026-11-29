@@ -58,7 +58,6 @@ export default function UsersPage() {
   return (
     <div className="stack">
       <PageHeader
-        eyebrow="People & access"
         title="Users"
         lead="Approve new accounts, set roles and departments, and see what each person has connected."
       />

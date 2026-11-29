@@ -66,7 +66,7 @@ export function Shell() {
             <Icon name="brain" size={18} />
           </span>
           <span className="brand-text">
-            Company Brain
+            Cerebrus
             <span className="brand-sub">{isAdmin ? "Admin console" : "Your workspace"}</span>
           </span>
         </div>

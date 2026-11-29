@@ -89,7 +89,7 @@ export default function DepartmentsPage() {
   }
   return (
     <div className="stack">
-      <PageHeader eyebrow="People & access" title="Departments" lead="Groups of people that document and tool policies can target." />
+      <PageHeader title="Departments" lead="Groups of people that document and tool policies can target." />
       <form className="row" onSubmit={submit} aria-label="Create department">
         <label>
           Name

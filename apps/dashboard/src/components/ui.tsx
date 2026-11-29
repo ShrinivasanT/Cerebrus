@@ -7,19 +7,16 @@ import "./components.css";
 
 export function PageHeader({
   title,
-  eyebrow,
   lead,
   actions,
 }: {
   title: string;
-  eyebrow?: string;
   lead?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
     <header className="page-head">
       <div>
-        {eyebrow ? <div className="eyebrow">{eyebrow}</div> : null}
         <h1>{title}</h1>
         {lead ? <p className="lead">{lead}</p> : null}
       </div>

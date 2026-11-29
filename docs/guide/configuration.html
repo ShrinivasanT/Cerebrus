@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Configuration · Cerebrus docs</title>
+<meta name="description" content="Settings, secrets, hot reload, and connecting Google, LLM providers, Telegram and Composio." />
+<meta name="theme-color" content="#f7f7f7" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23F6C90E'/%3E%3Cpath d='M13 9a3 3 0 0 0-3 3 3 3 0 0 0-2 5.2A3.5 3.5 0 0 0 11.5 23 3 3 0 0 0 16 24.5v-13A2.5 2.5 0 0 0 13 9Zm6 0a3 3 0 0 1 3 3 3 3 0 0 1 2 5.2A3.5 3.5 0 0 1 20.5 23 3 3 0 0 1 16 24.5' fill='none' stroke='%23303841' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="preload" href="../assets/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="../assets/site.css" />
+<link rel="stylesheet" href="../assets/docs.css" />
+</head>
+<body>
+<header class="topbar">
+  <a class="wordmark" href="../"><span class="wordmark-mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3A2.5 2.5 0 0 0 7 5.5 2.5 2.5 0 0 0 4.5 10a3 3 0 0 0 .5 5.5A3 3 0 0 0 9.5 21 2.5 2.5 0 0 0 12 19V5.5A2.5 2.5 0 0 0 9.5 3Z"/><path d="M14.5 3A2.5 2.5 0 0 1 17 5.5 2.5 2.5 0 0 1 19.5 10a3 3 0 0 1-.5 5.5A3 3 0 0 1 14.5 21 2.5 2.5 0 0 1 12 19"/></svg></span>Cerebrus <small>Docs</small></a>
+  <nav aria-label="Site">
+    <a class="hide-sm" href="../">Home</a>
+    <a class="hide-sm" href="https://github.com/ShrinivasanT/Cerebrus">GitHub</a>
+    <button class="menu-toggle" type="button" aria-expanded="false">Menu</button>
+  </nav>
+</header>
+<div class="docs">
+  <aside class="side" aria-label="Docs"><p class="nav-label">Guide</p><ul><li><a href="./">Getting started</a></li><li><a href="using.html">Using Cerebrus</a></li><li><a href="access-control.html">Access control</a></li><li><a href="configuration.html">Configuration</a></li><li><a href="development.html">Development</a></li><li><a href="architecture.html">Architecture</a></li></ul><p class="nav-label">Project</p><ul><li><a href="https://github.com/ShrinivasanT/Cerebrus/blob/main/ROADMAP.md">Roadmap</a></li><li><a href="https://github.com/ShrinivasanT/Cerebrus">GitHub</a></li><li><a href="../">Home</a></li></ul></aside>
+  <main class="prose" id="main">
+<h1>Configuration</h1>
+<p class="lede">Most settings live in the dashboard and apply in about 30 seconds without a restart. <code>.env</code> is the fallback, and nothing below is needed to try demo mode.</p>
+
+<h2 id="precedence">Dashboard over .env</h2>
+<p>A setting saved in the dashboard wins. <code>.env</code> applies only to a setting that has never been saved, and to what the dashboard does not manage, such as <code>EMBEDDINGS_BACKEND</code> and database settings. Secrets such as provider keys, the Telegram bot token and Drive credentials are encrypted in the secrets vault and never shown again, only a "set" flag and the last four characters.</p>
+<div class="note warn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg><p>Back up <code>SECRETS_ENCRYPTION_KEY</code>. Without it nothing in the secrets vault can be decrypted. Never commit credential files: <code>secrets/</code>, <code>.env</code> and <code>*service-account*.json</code> are gitignored.</p></div>
+
+<h2 id="hot-reload">What hot-reloads</h2>
+<p>Each service polls the control plane every <code>CONFIG_POLL_SECONDS</code> (30 s) with its own <code>CONFIG_TOKEN_*</code>. The Services page shows applied, pending or error per service.</p>
+<table>
+  <thead><tr><th>Service</th><th>On change</th></tr></thead>
+  <tbody>
+    <tr><td>llm-gateway</td><td>Re-renders its config and restarts LiteLLM (a few seconds of downtime)</td></tr>
+    <tr><td>channel-gateway</td><td>Stops and rebuilds the Telegram runner (<code>off</code>, <code>fake</code>, <code>polling</code>, <code>webhook</code>)</td></tr>
+    <tr><td>event-receiver</td><td>Reads the Telegram mode and secret on the next request</td></tr>
+    <tr><td>agent</td><td>Rebuilds the answerer, planner and tool gateway; tool policies apply to the next message</td></tr>
+    <tr><td>brain-worker, brain-scheduler</td><td>Drop the cached Drive client; the next job rebuilds it</td></tr>
+    <tr><td>control-plane</td><td>Reads its own settings (login, signup) from the database</td></tr>
+  </tbody>
+</table>
+
+<h2 id="variables">Environment variables</h2>
+<p><code>scripts/setup.sh</code> generates the random secrets. The full list with comments is in <code>.env.example</code>.</p>
+<table>
+  <thead><tr><th>Area</th><th>Variables</th></tr></thead>
+  <tbody>
+    <tr><td>Infrastructure</td><td><code>POSTGRES_*</code>, <code>MINIO_*</code>, <code>RABBITMQ_*</code></td></tr>
+    <tr><td>Security</td><td><code>SECRETS_ENCRYPTION_KEY</code>, <code>JWT_SECRET</code></td></tr>
+    <tr><td>Login</td><td><code>OIDC_ISSUER</code>, <code>OIDC_CLIENT_ID</code>, <code>OIDC_CLIENT_SECRET</code></td></tr>
+    <tr><td>LLM</td><td><code>LITELLM_MASTER_KEY</code>, a provider key, <code>DEFAULT_CHAT_MODEL</code>, <code>EMBEDDING_MODEL</code></td></tr>
+    <tr><td>Google Drive</td><td><code>GOOGLE_DRIVE_MODE</code>, <code>GOOGLE_OAUTH_*</code> or <code>GOOGLE_SERVICE_ACCOUNT_FILE</code>, <code>GOOGLE_ADMIN_EMAIL</code>, <code>GOOGLE_WORKSPACE_DOMAIN</code>, <code>GOOGLE_DRIVE_WEBHOOK_TOKEN</code></td></tr>
+    <tr><td>Ingestion cost</td><td><code>EMBEDDINGS_BACKEND</code> (<code>fake</code> is free; <code>gateway</code> is capped by <code>BRAIN_LLM_BUDGET_USD</code>), <code>ENTITY_EXTRACTION_ENABLED</code></td></tr>
+    <tr><td>Search</td><td><code>BRAIN_SEARCH_DB_PASSWORD</code>, <code>BRAIN_API_TOKEN</code>, <code>BRAIN_API_URL</code>, <code>DEMO_PERSONA_PASSWORD</code></td></tr>
+    <tr><td>Telegram</td><td><code>TELEGRAM_MODE</code>, <code>TELEGRAM_BOT_TOKEN</code>, <code>TELEGRAM_WEBHOOK_SECRET</code>, <code>AGENT_DB_PASSWORD</code></td></tr>
+    <tr><td>Agent cost</td><td><code>AGENT_LLM_BACKEND</code>, <code>AGENT_CHAT_MODEL</code>, <code>AGENT_LLM_BUDGET_USD</code>, <code>LITELLM_AGENT_KEY</code></td></tr>
+    <tr><td>Tools</td><td><code>COMPOSIO_MODE</code>, <code>COMPOSIO_API_KEY</code>, <code>COMPOSIO_TOOLKITS</code>, <code>COMPOSIO_CALLBACK_URL</code>, <code>TOOL_APPROVAL_TTL_MINUTES</code></td></tr>
+    <tr><td>Webhooks</td><td><code>PUBLIC_BASE_URL</code></td></tr>
+    <tr><td>Dashboard</td><td><code>DASHBOARD_URL</code>, <code>CONTROL_PLANE_URL</code>, <code>CONFIG_POLL_SECONDS</code>, <code>CONFIG_TOKEN_*</code>, <code>OBS_READER_DB_PASSWORD</code>, <code>OBS_SPAN_RETENTION_DAYS</code>, <code>SIGNUP_PASSWORD_ENABLED</code>, <code>SIGNUP_ALLOWED_DOMAINS</code></td></tr>
+    <tr><td>User portal</td><td><code>AGENT_INTERNAL_TOKEN</code>, <code>DRIVE_USER_CONNECT_ENABLED</code></td></tr>
+  </tbody>
+</table>
+
+<h2 id="google-drive">Google Drive</h2>
+<h3>Demo mode</h3>
+<p><code>GOOGLE_DRIVE_MODE=fake</code> indexes the built-in Acme Robotics corpus in <code>infra/demo/drive/</code>, with fake embeddings and no network. <code>scripts/demo_drive.py</code> simulates edits and sharing changes; the scheduler notices them on its next poll (<code>DRIVE_POLL_INTERVAL_SECONDS</code>, 60 s).</p>
+<pre><code>make demo-drive ARGS="list"
+make demo-drive ARGS="edit doc_robot_arm 'Gripper torque is now 12 Nm'"
+make demo-drive ARGS="share pdf_press_kit anyone --link-only"
+make demo-drive ARGS="trash doc_robot_arm"
+make demo-ingest                                   <span class="c"># queue a fresh backfill</span></code></pre>
+
+<h3>Your own Drive</h3>
+<p>Free, and a personal Gmail is fine.</p>
+<ol>
+  <li>Create a project at <a href="https://console.cloud.google.com">console.cloud.google.com</a> and enable the <strong>Google Drive API</strong>. No billing is needed at this volume.</li>
+  <li>On the OAuth consent screen choose <strong>External</strong>, keep it in <strong>Testing</strong>, add your Gmail as a test user and add the scope <code>.../auth/drive.readonly</code>.</li>
+  <li>Create an OAuth client ID of type <strong>Desktop app</strong> and save the JSON to <code>secrets/google-oauth-client.json</code> (or point <code>GOOGLE_OAUTH_CLIENT_FILE</code> at it).</li>
+  <li>Run <code>make oauth-dev</code> and approve the request in the browser. The token is saved to <code>secrets/google-oauth-token.json</code> (mode 600) and never printed.</li>
+  <li>Set <code>GOOGLE_DRIVE_MODE=oauth</code>, restart <code>brain-worker</code> and <code>brain-scheduler</code>, and create a source with <code>POST /admin/sources</code> (type <code>google_drive</code>). A backfill starts automatically.</li>
+</ol>
+<p>In Testing status Google expires refresh tokens after 7 days; run <code>make oauth-dev</code> again when ingestion fails with auth errors. This mode has no group sync and indexes only files your account can see. Real embeddings (<code>EMBEDDINGS_BACKEND=gateway</code>) cost money and are capped by <code>BRAIN_LLM_BUDGET_USD</code> (1 USD per 30 days by default).</p>
+
+<h3>Google Workspace</h3>
+<p>For production, create a service account with domain-wide delegation for the scopes <code>drive.readonly</code> and <code>admin.directory.group.readonly</code>. Put the key at <code>secrets/google-service-account.json</code>, set <code>GOOGLE_SERVICE_ACCOUNT_FILE</code>, <code>GOOGLE_ADMIN_EMAIL</code>, <code>GOOGLE_WORKSPACE_DOMAIN</code> and <code>GOOGLE_DRIVE_MODE=service_account</code>.</p>
+<div class="note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><p>This mode is tested against fakes but has not yet been verified against a live Workspace. Run it on a test domain first.</p></div>
+
+<h3>Push notifications</h3>
+<p>Optional. Set a public HTTPS URL in <code>PUBLIC_BASE_URL</code> and <code>DRIVE_SYNC_TRIGGER=push</code>. Google calls the event receiver at <code>/webhooks/google_drive</code> on port 8080, and polling keeps running as a safety net.</p>
+
+<h2 id="google-sign-in">Google sign-in</h2>
+<p>Create an OAuth client ID of type <strong>Web application</strong> in the same Cloud project, with <code>DASHBOARD_URL/api/auth/google/callback</code> as an authorised redirect URI (<code>http://localhost:3000/api/auth/google/callback</code> locally). Put the client id and secret in <code>OIDC_CLIENT_ID</code> and <code>OIDC_CLIENT_SECRET</code>, and your domain in <code>GOOGLE_WORKSPACE_DOMAIN</code>.</p>
+
+<h2 id="llm-providers">LLM providers</h2>
+<p>Set at least one of <code>OPENAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code> or <code>GEMINI_API_KEY</code>, plus <code>DEFAULT_CHAT_MODEL</code> in LiteLLM's <code>provider/model</code> form, for example <code>anthropic/claude-sonnet-5-5</code>. Keys and models can also be set under <strong>LLM &amp; keys</strong> in the dashboard. <code>make smoke</code> calls the model once; <code>SMOKE_SKIP_LLM=1</code> skips that.</p>
+
+<h2 id="telegram">Telegram</h2>
+<ol>
+  <li>Open <a href="https://t.me/BotFather">@BotFather</a>, send <code>/newbot</code> and copy the token into the dashboard or <code>TELEGRAM_BOT_TOKEN</code>. Treat it like a password.</li>
+  <li>The bot answers direct messages only; group messages are ignored.</li>
+  <li>Choose a mode. <strong>polling</strong> needs no public URL (<code>TELEGRAM_POLL_TIMEOUT</code> sets the long-poll length). <strong>webhook</strong> has Telegram push to <code>EVENT_RECEIVER_PUBLIC_URL/webhooks/telegram</code>: expose port 8080 over HTTPS and keep the generated <code>TELEGRAM_WEBHOOK_SECRET</code>, which the receiver checks on every call.</li>
+  <li>If you changed <code>.env</code>, restart <code>channel-gateway</code> and <code>event-receiver</code>. Dashboard changes apply on their own.</li>
+</ol>
+
+<h2 id="composio">Composio</h2>
+<p>Gmail, Google Calendar and GitHub run through <a href="https://composio.dev">Composio</a> with Composio-managed OAuth, so there are no OAuth clients to create.</p>
+<ol>
+  <li>Create an API key at composio.dev and put it in <code>COMPOSIO_API_KEY</code>.</li>
+  <li>Set <code>COMPOSIO_MODE=live</code>. <code>COMPOSIO_TOOLKITS</code> (default <code>gmail,googlecalendar,github</code>) switches toolkits on or off. <code>COMPOSIO_CALLBACK_URL</code> is optional.</li>
+  <li>Restart the agent: <code>docker compose up -d agent</code>.</li>
+  <li>In the bot, a linked user sends <code>/connect gmail</code> and signs in to their own account. For plain-language requests also set <code>AGENT_LLM_BACKEND=gateway</code>.</li>
+</ol>
+<p>Composio has free and paid plans with usage limits; check <a href="https://composio.dev/pricing">composio.dev/pricing</a> before inviting many users.</p>
+
+<nav class="pager" aria-label="Pages"><a href="access-control.html"><small>Previous</small>Access control</a><a href="development.html"><small>Next</small>Development</a></nav>
+  </main>
+  <aside class="outline" aria-label="On this page"><p class="nav-label">On this page</p><ul></ul></aside>
+</div>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

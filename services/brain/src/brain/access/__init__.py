@@ -1,4 +1,4 @@
-"""Permission-aware retrieval over the brain (Phase 3). See docs/plans/phase-3-execution.md."""
+"""Permission-aware retrieval over the brain. See docs/guide/access-control.html."""
 
 from brain.access.context import apply_access_context
 from brain.access.models import (

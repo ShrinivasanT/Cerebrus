@@ -20,7 +20,7 @@ export default function LlmPage() {
   const r = test.data;
   return (
     <div className="stack">
-      <PageHeader eyebrow="System" title="LLM & keys" lead="Provider keys and the models the gateway routes to." />
+      <PageHeader title="LLM & keys" lead="Provider keys and the models the gateway routes to." />
       <SettingsForm group="llm" title="Providers and models" />
       <section className="card stack" aria-label="Test the gateway">
         <h2>Test</h2>

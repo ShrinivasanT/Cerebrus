@@ -62,7 +62,6 @@ export default function TracesPage({ mine = false }: { mine?: boolean }) {
   return (
     <div className="stack">
       <PageHeader
-        eyebrow={mine ? "Workspace" : "Insights"}
         title={mine ? "My traces" : "Traces"}
         lead={
           mine

@@ -1,7 +1,7 @@
 # Dashboard
 
-React + Vite + TypeScript admin dashboard (Phase 6). Plain CSS, react-router, TanStack Query and
-recharts. See [docs/plans/phase-6-dashboard.md](../../docs/plans/phase-6-dashboard.md).
+React + Vite + TypeScript dashboard: the admin console and the user portal. Plain CSS with design tokens in
+[src/styles.css](src/styles.css), react-router, TanStack Query and Recharts.
 
 In production it is built by `apps/dashboard/Dockerfile` (Node 24, then unprivileged nginx) and served
 at http://localhost:3000. [infra/nginx/dashboard.conf](../../infra/nginx/dashboard.conf) serves the SPA

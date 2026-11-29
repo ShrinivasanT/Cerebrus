@@ -29,7 +29,7 @@ export default function ServicesPage() {
   });
   return (
     <div className="stack">
-      <PageHeader eyebrow="System" title="Services" lead="Which configuration revision each service has applied." />
+      <PageHeader title="Services" lead="Which configuration revision each service has applied." />
       <p className="muted">Applied config revision and health per service. Refreshes every 10 seconds.</p>
       {q.error ? (
         <p className="error" role="alert">

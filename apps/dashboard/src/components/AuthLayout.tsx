@@ -11,7 +11,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           <span className="brand-mark">
             <Icon name="brain" size={18} />
           </span>
-          Company Brain
+          Cerebrus
         </div>
         <div>
           <h2>Your company's knowledge, one message away.</h2>

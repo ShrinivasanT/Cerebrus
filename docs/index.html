@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Cerebrus · Your company's brain, self-hosted</title>
+<meta name="description" content="Cerebrus is a self-hosted company brain. Ask in Telegram, get cited answers from the Drive files you can open, and approve every action before it runs." />
+<meta name="theme-color" content="#303841" />
+<meta property="og:title" content="Cerebrus" />
+<meta property="og:description" content="Your company's knowledge, one message away. Self-hosted, permission-aware, open source." />
+<meta property="og:image" content="media/og.jpg" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23F6C90E'/%3E%3Cpath d='M13 9a3 3 0 0 0-3 3 3 3 0 0 0-2 5.2A3.5 3.5 0 0 0 11.5 23 3 3 0 0 0 16 24.5v-13A2.5 2.5 0 0 0 13 9Zm6 0a3 3 0 0 1 3 3 3 3 0 0 1 2 5.2A3.5 3.5 0 0 1 20.5 23 3 3 0 0 1 16 24.5' fill='none' stroke='%23303841' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="preload" href="assets/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="assets/site.css" />
+<style>
+/* Layout: floating pill nav; paper hero with a char-rise headline; draggable product strip; a
+ * manifesto read at scroll pace; the signature pinned "answer stage" on graphite where one question
+ * assembles its trace, citations and an approval; alternating proof rows; pipeline; tour video;
+ * stack marquee; graphite closing CTA. */
+html.js [data-reveal] { opacity: 0; transform: translateY(28px); filter: blur(6px); }
+html.js [data-reveal].in { opacity: 1; transform: none; filter: none; transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out), filter 0.9s var(--ease-out); }
+
+/* --- nav ------------------------------------------------------------------------------------ */
+.nav {
+  position: fixed; z-index: 50; top: 16px; left: 50%; transform: translateX(-50%); width: min(1120px, calc(100% - 32px));
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 8px 8px 18px; border-radius: 999px;
+  background: rgba(247, 247, 247, 0.78); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--ink-06); box-shadow: 0 4px 14px rgba(48, 56, 65, 0.06);
+  transition: background 0.4s var(--ease), border-color 0.4s var(--ease), color 0.4s var(--ease);
+}
+.nav.dark { background: rgba(48, 56, 65, 0.82); border-color: var(--on-dark-12); color: var(--on-dark); }
+.nav-links { display: flex; gap: 4px; }
+.nav-links a { padding: 8px 14px; border-radius: 999px; font-size: 14px; text-decoration: none; color: inherit; opacity: 0.78; transition: opacity 0.2s, background 0.2s; }
+.nav-links a:hover { opacity: 1; background: var(--ink-06); }
+.nav.dark .nav-links a:hover { background: var(--on-dark-12); }
+.nav .btn { height: 40px; font-size: 14px; padding: 0 6px 0 16px; }
+.nav .btn .chip { width: 28px; height: 28px; }
+
+/* --- hero ----------------------------------------------------------------------------------- */
+.hero { position: relative; padding: clamp(140px, 20vh, 200px) var(--gutter) 56px; max-width: 1240px; margin: 0 auto; }
+.status { display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px 6px 10px; border-radius: 999px; background: var(--white); border: 1px solid var(--ink-12); font-size: 13px; color: var(--ink-80); }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 3px rgba(246, 201, 14, 0.25); }
+.hero h1 {
+  margin: 28px 0 0; font-weight: 400; font-size: clamp(46px, 8.2vw, 112px); line-height: 0.95; letter-spacing: -0.045em; max-width: 12ch;
+}
+.hero h1 em, .serif { font-style: normal; color: var(--slate); }
+.hero h1 .line { display: block; }
+.hero .char { display: inline-block; will-change: transform; }
+.hero-foot { margin-top: 40px; display: grid; grid-template-columns: minmax(0, 34rem) auto; gap: 32px; align-items: end; justify-content: space-between; }
+.hero-foot p { margin: 0; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.55; color: var(--ink-60); }
+.hero-foot p strong { color: var(--ink); font-weight: 500; }
+.ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+.cmd {
+  margin-top: 28px; display: inline-flex; align-items: center; gap: 14px; padding: 10px 10px 10px 18px; border-radius: 14px;
+  background: var(--ink); color: var(--on-dark); font: 400 14px/1.4 var(--mono); max-width: 100%;
+}
+.cmd span { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.cmd span::before { content: "$ "; color: var(--signal); }
+.copy { flex: none; border: 0; background: var(--on-dark-12); color: var(--on-dark); height: 32px; padding: 0 12px; border-radius: 9px; font: 500 12px/1 var(--sans); cursor: pointer; transition: background 0.2s; }
+.copy:hover { background: rgba(247, 247, 247, 0.2); }
+
+/* --- product strip -------------------------------------------------------------------------- */
+.strip { margin-top: 24px; padding: 32px 0 96px; overflow: hidden; cursor: grab; user-select: none; -webkit-user-select: none; }
+.strip.dragging { cursor: grabbing; }
+.strip-track { display: flex; gap: 20px; width: max-content; padding-left: var(--gutter); will-change: transform; }
+.shot { flex: none; width: clamp(300px, 46vw, 680px); aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden; background: var(--white); border: 1px solid var(--ink-12); box-shadow: 0 18px 40px -22px rgba(48, 56, 65, 0.4); }
+.shot img { width: 100%; height: 100%; object-fit: cover; object-position: top left; pointer-events: none; }
+.strip-hint { display: flex; justify-content: space-between; padding: 0 var(--gutter); margin-top: 18px; font-size: 13px; color: var(--ink-60); }
+
+/* --- manifesto ------------------------------------------------------------------------------ */
+.manifesto { max-width: 1120px; margin: 0 auto; padding: 72px var(--gutter) 160px; }
+.manifesto p { margin: 0; font-size: clamp(28px, 3.7vw, 52px); line-height: 1.2; letter-spacing: -0.03em; font-weight: 400; }
+html.js .manifesto .w { opacity: 0.16; transition: opacity 0.3s linear; }
+html.js .manifesto .w.on { opacity: 1; }
+.manifesto .sig { margin-top: 40px; display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--ink-60); }
+.manifesto .sig::before { content: ""; width: 40px; height: 1px; background: var(--ink-40); }
+
+/* --- the answer stage (signature) ----------------------------------------------------------- */
+.stage { position: relative; background: var(--ink); color: var(--on-dark); }
+.stage-pin { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(32px, 6vw, 96px); align-items: center; max-width: 1240px; margin: 0 auto; padding: 120px var(--gutter) 80px; }
+.stage h2 { margin: 0; font-weight: 400; font-size: clamp(36px, 4.6vw, 64px); line-height: 1; letter-spacing: -0.04em; }
+.stage h2 em { font-style: normal; color: var(--signal); }
+.beats { list-style: none; margin: 40px 0 0; padding: 0; display: grid; gap: 4px; }
+.beat { display: grid; grid-template-columns: 28px 1fr; gap: 14px; padding: 14px 0; border-top: 1px solid var(--on-dark-12); color: var(--on-dark-45); transition: color 0.5s var(--ease); }
+.beat b { font-weight: 500; color: inherit; display: block; font-size: 17px; }
+.beat span { font-size: 14.5px; line-height: 1.5; }
+.beat .dot { width: 10px; height: 10px; margin-top: 8px; border-radius: 50%; border: 1.5px solid var(--on-dark-45); transition: background 0.4s var(--ease), border-color 0.4s var(--ease); }
+.beat.on { color: var(--on-dark); }
+.beat.on span { color: var(--on-dark-70); }
+.beat.on .dot { background: var(--signal); border-color: var(--signal); }
+
+.chat { position: relative; border-radius: 28px; background: #262c33; border: 1px solid var(--on-dark-12); padding: 18px; box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.6); min-height: 560px; display: flex; flex-direction: column; }
+.chat-head { display: flex; align-items: center; gap: 12px; padding: 4px 6px 16px; border-bottom: 1px solid var(--on-dark-12); }
+.chat-head .wordmark-mark { width: 36px; height: 36px; border-radius: 50%; }
+.chat-head b { display: block; font-weight: 500; font-size: 15px; }
+.chat-head small { color: var(--on-dark-45); font-size: 12.5px; }
+.thread { display: flex; flex-direction: column; gap: 10px; padding: 16px 4px 4px; flex: 1; justify-content: flex-end; }
+.msg { max-width: 86%; padding: 11px 14px; border-radius: 18px; font-size: 14.5px; line-height: 1.5; }
+.msg.me { align-self: flex-end; background: var(--slate); border-bottom-right-radius: 6px; }
+.msg.bot { align-self: flex-start; background: #343d47; border-bottom-left-radius: 6px; }
+.msg .cite { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(246, 201, 14, 0.14); color: var(--signal); font-size: 12.5px; }
+.trace { align-self: stretch; font: 400 12px/1.55 var(--mono); color: var(--on-dark-45); padding: 10px 12px; border-left: 0; border-radius: 12px; background: rgba(0, 0, 0, 0.18); }
+.trace div { display: flex; justify-content: space-between; gap: 12px; }
+.trace div span:last-child { color: var(--on-dark-70); }
+.trace .ok { color: #9fd3b5 !important; }
+.approve { align-self: flex-start; width: 86%; border-radius: 18px; border: 1px solid var(--on-dark-12); background: #343d47; padding: 14px; font-size: 14px; }
+.approve code { display: block; margin: 8px 0 12px; padding: 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.22); color: var(--on-dark-70); font-size: 12px; white-space: pre-wrap; }
+.approve .row { display: flex; gap: 8px; }
+.approve button { flex: 1; height: 38px; border-radius: 10px; border: 1px solid var(--on-dark-12); background: transparent; color: var(--on-dark); font: 500 14px var(--sans); }
+.approve button.yes { background: var(--signal); color: var(--ink); border-color: transparent; transition: box-shadow 0.4s var(--ease); }
+.approve.done button.yes { box-shadow: 0 0 0 4px rgba(246, 201, 14, 0.3); }
+html.js .chat [data-step] { opacity: 0; transform: translateY(14px) scale(0.98); transition: opacity 0.55s var(--ease-out), transform 0.55s var(--ease-out); }
+html.js .chat [data-step].in { opacity: 1; transform: none; }
+
+/* --- proof rows ----------------------------------------------------------------------------- */
+.proof { max-width: 1240px; margin: 0 auto; padding: 160px var(--gutter) 40px; }
+.proof > h2, .section-title { margin: 0 0 96px; max-width: 16ch; font-weight: 400; font-size: clamp(36px, 4.6vw, 64px); line-height: 1; letter-spacing: -0.04em; }
+.row { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(32px, 6vw, 88px); align-items: center; margin-bottom: 140px; }
+.row:nth-of-type(even) { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); }
+.row:nth-of-type(even) .copy-col { order: 2; }
+.row h3 { margin: 0 0 16px; font-weight: 500; font-size: clamp(24px, 2.4vw, 32px); line-height: 1.15; letter-spacing: -0.025em; }
+.row p { margin: 0; color: var(--ink-60); max-width: 34rem; }
+.row ul { margin: 24px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.row li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; font-size: 15px; }
+.row li svg { margin-top: 4px; color: var(--slate); }
+.frame { border-radius: 20px; overflow: hidden; border: 1px solid var(--ink-12); background: var(--white); box-shadow: 0 30px 60px -34px rgba(48, 56, 65, 0.45); }
+.frame img { width: 100%; height: auto; transition: transform 1.2s var(--ease-out); }
+.frame:hover img { transform: scale(1.015); }
+
+/* --- pipeline ------------------------------------------------------------------------------- */
+.pipeline { max-width: 1240px; margin: 0 auto; padding: 40px var(--gutter) 160px; }
+.pipeline .section-title { margin-bottom: 24px; }
+.pipeline > p { margin: 0 0 64px; color: var(--ink-60); max-width: 40rem; }
+.flow { position: relative; }
+.flow svg { width: 100%; height: auto; overflow: visible; }
+.flow .node rect { fill: var(--white); stroke: var(--ink-12); }
+.flow .node.key rect { fill: var(--ink); stroke: var(--ink); }
+.flow .node text { font: 500 15px var(--sans); fill: var(--ink); }
+.flow .node.key text { fill: var(--on-dark); }
+.flow .node .sub { font: 400 12px var(--mono); fill: var(--ink-60); }
+.flow .node.key .sub { fill: var(--on-dark-45); }
+.flow .wire { fill: none; stroke: var(--ink-40); stroke-width: 1.5; }
+.flow .pulse { fill: var(--signal); stroke: var(--ink); stroke-width: 1.5; }
+.flow-mobile { display: none; }
+
+/* --- video ---------------------------------------------------------------------------------- */
+.tour { max-width: 1240px; margin: 0 auto; padding: 0 var(--gutter) 160px; }
+.tour .player { position: relative; border-radius: 24px; overflow: hidden; background: var(--ink); border: 1px solid var(--ink-12); box-shadow: 0 40px 80px -40px rgba(48, 56, 65, 0.55); }
+.tour video { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.tour-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 40px; flex-wrap: wrap; }
+.tour-head .section-title { margin: 0; }
+.tour-head p { margin: 0; max-width: 26rem; color: var(--ink-60); }
+
+/* --- marquee -------------------------------------------------------------------------------- */
+.marquee { border-block: 1px solid var(--ink-12); overflow: hidden; padding: 28px 0; }
+.marquee-track { display: flex; gap: 56px; width: max-content; animation: marquee 42s linear infinite; }
+.marquee span { font-size: clamp(22px, 2.6vw, 34px); letter-spacing: -0.03em; white-space: nowrap; color: var(--ink-60); display: inline-flex; align-items: center; gap: 56px; }
+.marquee span::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--signal); }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* --- closing -------------------------------------------------------------------------------- */
+.closing { background: var(--ink); color: var(--on-dark); padding: 160px var(--gutter) 48px; margin-top: 160px; }
+.closing-inner { max-width: 1240px; margin: 0 auto; }
+.closing h2 { margin: 0; font-weight: 400; font-size: clamp(48px, 8vw, 112px); line-height: 0.95; letter-spacing: -0.045em; max-width: 11ch; }
+.closing h2 em { font-style: normal; color: var(--signal); }
+.closing-grid { margin-top: 64px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: 48px; align-items: end; }
+.term { border-radius: 18px; background: #262c33; border: 1px solid var(--on-dark-12); overflow: hidden; }
+.term-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px 10px 18px; border-bottom: 1px solid var(--on-dark-12); font-size: 12.5px; color: var(--on-dark-45); }
+.term pre { margin: 0; padding: 20px; font-size: 14px; line-height: 1.8; overflow-x: auto; color: var(--on-dark-70); }
+.term pre .p { color: var(--signal); user-select: none; }
+.term pre .c { color: var(--on-dark-45); }
+.closing-side p { margin: 0 0 24px; color: var(--on-dark-70); }
+footer { max-width: 1240px; margin: 120px auto 0; padding-top: 28px; border-top: 1px solid var(--on-dark-12); display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; font-size: 14px; color: var(--on-dark-45); }
+footer nav { display: flex; gap: 24px; flex-wrap: wrap; }
+footer a { text-decoration: none; color: var(--on-dark-70); }
+footer a:hover { color: var(--on-dark); }
+
+/* --- responsive ----------------------------------------------------------------------------- */
+@media (max-width: 960px) {
+  .nav-links { display: none; }
+  .hero-foot { grid-template-columns: minmax(0, 1fr); }
+  .hero-foot > div { min-width: 0; }
+  .stage-pin { grid-template-columns: 1fr; padding-top: 96px; }
+  .chat { min-height: 0; }
+  .row, .row:nth-of-type(even) { grid-template-columns: 1fr; margin-bottom: 96px; }
+  .row:nth-of-type(even) .copy-col { order: 0; }
+  .closing-grid { grid-template-columns: 1fr; }
+  .flow-desktop { display: none; }
+  .flow-mobile { display: block; }
+  .proof { padding-top: 120px; }
+  .proof > h2, .section-title { margin-bottom: 56px; }
+}
+.flow-mobile ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.flow-mobile li { position: relative; padding: 14px 16px; border: 1px solid var(--ink-12); border-radius: 14px; background: var(--white); margin-bottom: 22px; }
+.flow-mobile li:not(:last-child)::after { content: ""; position: absolute; left: 28px; bottom: -23px; width: 1.5px; height: 22px; background: var(--ink-40); }
+.flow-mobile li.key { background: var(--ink); color: var(--on-dark); }
+.flow-mobile small { display: block; font: 400 12px var(--mono); opacity: 0.78; }
+</style>
+<script>document.documentElement.classList.add("js");</script>
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <a class="wordmark" href="./" aria-label="Cerebrus home">
+    <span class="wordmark-mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3A2.5 2.5 0 0 0 7 5.5 2.5 2.5 0 0 0 4.5 10a3 3 0 0 0 .5 5.5A3 3 0 0 0 9.5 21 2.5 2.5 0 0 0 12 19V5.5A2.5 2.5 0 0 0 9.5 3Z"/><path d="M14.5 3A2.5 2.5 0 0 1 17 5.5 2.5 2.5 0 0 1 19.5 10a3 3 0 0 1-.5 5.5A3 3 0 0 1 14.5 21 2.5 2.5 0 0 1 12 19"/></svg></span>
+    Cerebrus
+  </a>
+  <nav class="nav-links" aria-label="Main">
+    <a href="#how">How it works</a>
+    <a href="#trust">Trust</a>
+    <a href="guide/">Docs</a>
+    <a href="https://github.com/ShrinivasanT/Cerebrus">GitHub</a>
+  </nav>
+  <a class="btn btn-primary" href="guide/#quick-start">Deploy it <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="hero-title">
+    <span class="status" data-hero><i></i>Open source · Self-hosted · Apache 2.0</span>
+    <h1 id="hero-title">
+      <span class="line" data-split>Your company's knowledge,</span>
+      <span class="line" data-split><em>one message away.</em></span>
+    </h1>
+    <div class="hero-foot">
+      <div>
+        <p data-hero>Ask in Telegram. Get answers from the Drive files <strong>you are allowed to open</strong>, with sources. Every action that changes something waits for your tap.</p>
+        <div class="cmd" data-hero><span id="cmd-text">git clone https://github.com/ShrinivasanT/Cerebrus && cd Cerebrus && ./scripts/setup.sh</span><button class="copy" type="button" data-copy="#cmd-text">Copy</button></div>
+      </div>
+      <div class="ctas" data-hero>
+        <a class="btn btn-primary" href="guide/#quick-start">Deploy it <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+        <a class="btn btn-ghost" href="#tour">Watch the tour</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="strip" id="strip" aria-label="Product screenshots">
+    <div class="strip-track" id="strip-track">
+      <figure class="shot" style="margin:0"><img src="media/home.jpg" alt="Home: your messages, LLM calls, tool calls and cost over 30 days" width="1600" height="1000" /></figure>
+      <figure class="shot" style="margin:0"><img src="media/trace-dark.jpg" alt="Trace waterfall of one answer, in dark mode" width="1600" height="1000" loading="lazy" /></figure>
+      <figure class="shot" style="margin:0"><img src="media/connections.jpg" alt="Connections: link Telegram and your own Drive, Gmail and Calendar" width="1600" height="1000" loading="lazy" /></figure>
+      <figure class="shot" style="margin:0"><img src="media/users-dark.jpg" alt="Admin users list with roles and connections, in dark mode" width="1600" height="1000" loading="lazy" /></figure>
+      <figure class="shot" style="margin:0"><img src="media/profile.jpg" alt="Profile: the document levels and tools you can use" width="1600" height="1000" loading="lazy" /></figure>
+      <figure class="shot" style="margin:0"><img src="media/connectors-dark.jpg" alt="Admin connectors and providers, in dark mode" width="1600" height="1000" loading="lazy" /></figure>
+      <figure class="shot" style="margin:0"><img src="media/usage.jpg" alt="Org-wide usage and cost by service" width="1600" height="1000" loading="lazy" /></figure>
+    </div>
+    <div class="strip-hint" aria-hidden="true"><span>Admin console and personal workspace, light and dark</span><span>Drag</span></div>
+  </section>
+
+  <section class="manifesto" aria-label="Why Cerebrus">
+    <p data-words>Cerebrus reads only what the person asking can already open in Drive. It filters before the model sees a single line, and it asks before it sends an email or opens an issue.</p>
+    <div class="sig">Access rules R1 to R5, enforced in SQL and in Postgres row-level security</div>
+  </section>
+
+  <section class="stage" id="how" aria-labelledby="how-title">
+    <div class="stage-pin" id="stage-pin">
+      <div>
+        <h2 id="how-title">One question, <em>shown in full.</em></h2>
+        <ol class="beats">
+          <li class="beat" data-beat="0"><i class="dot"></i><div><b>Ask where you already are</b><span>A direct message to the Telegram bot. Your account is linked once, with a one-time code.</span></div></li>
+          <li class="beat" data-beat="1"><i class="dot"></i><div><b>Filtered before retrieval</b><span>Drive sharing and admin policy both have to allow a chunk. The rest never reaches the model.</span></div></li>
+          <li class="beat" data-beat="2"><i class="dot"></i><div><b>Answered with sources</b><span>Every citation is checked against the allowed set before the reply goes out.</span></div></li>
+          <li class="beat" data-beat="3"><i class="dot"></i><div><b>Nothing changes until you approve</b><span>Writes to Gmail, Calendar or GitHub show the exact action first. The button works once.</span></div></li>
+        </ol>
+      </div>
+      <div class="chat" role="img" aria-label="A Telegram conversation: a cited answer about the robot arm, then an email that waits for approval">
+        <div class="chat-head">
+          <span class="wordmark-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3A2.5 2.5 0 0 0 7 5.5 2.5 2.5 0 0 0 4.5 10a3 3 0 0 0 .5 5.5A3 3 0 0 0 9.5 21 2.5 2.5 0 0 0 12 19V5.5A2.5 2.5 0 0 0 9.5 3Z"/><path d="M14.5 3A2.5 2.5 0 0 1 17 5.5 2.5 2.5 0 0 1 19.5 10a3 3 0 0 1-.5 5.5A3 3 0 0 1 14.5 21 2.5 2.5 0 0 1 12 19"/></svg></span>
+          <div><b>Cerebrus</b><small>bot · linked as alice@acme</small></div>
+        </div>
+        <div class="thread">
+          <div class="msg me" data-step="0">What's the shoulder torque budget on the robot arm?</div>
+          <div class="trace" data-step="1">
+            <div><span>access context</span><span>alice · engineering · internal</span></div>
+            <div><span>search</span><span>14 chunks matched</span></div>
+            <div><span>acl + policy filter</span><span class="ok">5 allowed</span></div>
+          </div>
+          <div class="msg bot" data-step="2">Shoulder peak torque is 90 Nm, and it sizes the whole arm. Firmware enforces the limits: 200 ms over the limit triggers a safe stop.<br /><span class="cite"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>Robot arm design doc</span></div>
+          <div class="msg me" data-step="3">Email that to priya@acme.test</div>
+          <div class="approve" data-step="3" id="approve">
+            Send this email from your Gmail?
+            <code>to: priya@acme.test
+subject: Robot arm shoulder torque
+body: Shoulder peak torque is 90 Nm…</code>
+            <div class="row"><button class="yes" type="button" tabindex="-1">Approve</button><button type="button" tabindex="-1">Reject</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="proof" id="trust" aria-labelledby="trust-title">
+    <h2 id="trust-title" data-reveal>Built for the person who has to <span class="serif">sign off on it.</span></h2>
+
+    <article class="row">
+      <div class="copy-col" data-reveal>
+        <h3>Permissions you can prove</h3>
+        <p>Two independent layers enforce access: SQL predicates in every query, and Postgres row-level security under a read-only role. A bug in one still fails closed.</p>
+        <ul>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Drive ACL and admin policy must both allow a chunk</li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>No admin bypass, and no hint that hidden files exist</li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>An access-control test suite gates every merge</li>
+        </ul>
+      </div>
+      <div class="frame" data-reveal><img src="media/profile.jpg" alt="Profile page listing roles, document levels per source and tool access" width="1600" height="1000" loading="lazy" /></div>
+    </article>
+
+    <article class="row">
+      <div class="copy-col" data-reveal>
+        <h3>A trace behind every answer</h3>
+        <p>Each person sees their own messages, tokens, cost and a step-by-step trace of every answer. Admins see the whole organisation. Traces store ids, timings and counts, never message text.</p>
+      </div>
+      <div class="frame" data-reveal><img src="media/trace.jpg" alt="Trace waterfall showing search, policy filtering and LLM calls with timings" width="1600" height="1000" loading="lazy" /></div>
+    </article>
+
+    <article class="row">
+      <div class="copy-col" data-reveal>
+        <h3>Self-hosted, with your own LLM keys</h3>
+        <p>One <code>docker compose up</code> on your own infrastructure. Bring OpenAI, Anthropic or Gemini keys through one gateway with budgets. Settings and secrets live in the dashboard, encrypted, and apply in about 30 seconds without a restart.</p>
+      </div>
+      <div class="frame" data-reveal><img src="media/connectors.jpg" alt="Connectors page: turn providers on or off and connect the shared GitHub account" width="1600" height="1000" loading="lazy" /></div>
+    </article>
+  </section>
+
+  <section class="pipeline" aria-labelledby="pipe-title">
+    <h2 class="section-title" id="pipe-title" data-reveal>What runs on <span class="serif">your server.</span></h2>
+    <p data-reveal>Postgres with pgvector, RabbitMQ, MinIO and a LiteLLM gateway. Sources and chat channels are plug-ins behind two small interfaces, switched on from the dashboard.</p>
+    <div class="flow flow-desktop" data-reveal>
+      <svg viewBox="0 0 1120 300" role="img" aria-label="Telegram to event receiver to RabbitMQ to agent to brain, with Google Drive feeding brain workers into the same Postgres">
+        <path id="wire-chat" class="wire" d="M150 70 H950" />
+        <path id="wire-drive" class="wire" d="M150 230 H770 Q850 230 850 150 V100" />
+        <g class="node"><rect x="10" y="40" width="140" height="60" rx="14" /><text x="30" y="68">Telegram</text><text class="sub" x="30" y="86">you ask</text></g>
+        <g class="node"><rect x="210" y="40" width="160" height="60" rx="14" /><text x="230" y="68">Event receiver</text><text class="sub" x="230" y="86">verify · dedupe</text></g>
+        <g class="node"><rect x="430" y="40" width="140" height="60" rx="14" /><text x="450" y="68">RabbitMQ</text><text class="sub" x="450" y="86">retry · DLQ</text></g>
+        <g class="node key"><rect x="630" y="40" width="140" height="60" rx="14" /><text x="650" y="68">Agent</text><text class="sub" x="650" y="86">LangGraph</text></g>
+        <g class="node key"><rect x="830" y="40" width="270" height="60" rx="14" /><text x="850" y="68">Brain · Postgres + pgvector</text><text class="sub" x="850" y="86">ACL-filtered search</text></g>
+        <g class="node"><rect x="10" y="200" width="140" height="60" rx="14" /><text x="30" y="228">Google Drive</text><text class="sub" x="30" y="246">files + sharing</text></g>
+        <g class="node"><rect x="430" y="200" width="160" height="60" rx="14" /><text x="450" y="228">Brain workers</text><text class="sub" x="450" y="246">parse · chunk · embed</text></g>
+        <circle class="pulse" r="7"><animateMotion dur="4.2s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1"><mpath href="#wire-chat" /></animateMotion></circle>
+        <circle class="pulse" r="7"><animateMotion dur="5.6s" begin="1.4s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1"><mpath href="#wire-drive" /></animateMotion></circle>
+      </svg>
+    </div>
+    <div class="flow-mobile">
+      <ol>
+        <li>Telegram<small>you ask</small></li>
+        <li>Event receiver<small>verify · dedupe</small></li>
+        <li>RabbitMQ<small>retry · DLQ</small></li>
+        <li class="key">Agent<small>LangGraph</small></li>
+        <li class="key">Brain · Postgres + pgvector<small>ACL-filtered search, fed by Drive through the brain workers</small></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="tour" id="tour" aria-labelledby="tour-title">
+    <div class="tour-head">
+      <h2 class="section-title" id="tour-title" data-reveal>A tour of <span class="serif">the dashboard.</span></h2>
+      <p data-reveal>Sign in as a demo user, check the 30-day graph, the linked accounts and the trace behind one answer. Recorded against the demo stack.</p>
+    </div>
+    <div class="player" data-reveal>
+      <video src="media/tour.webm" poster="media/home.jpg" controls muted playsinline preload="none" aria-label="Product tour of the Cerebrus dashboard"></video>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span>Postgres 18</span><span>pgvector</span><span>RabbitMQ</span><span>LiteLLM</span><span>LangGraph</span><span>FastAPI</span><span>MinIO</span><span>Composio</span><span>React</span><span>Docker Compose</span>
+      <span>Postgres 18</span><span>pgvector</span><span>RabbitMQ</span><span>LiteLLM</span><span>LangGraph</span><span>FastAPI</span><span>MinIO</span><span>Composio</span><span>React</span><span>Docker Compose</span>
+    </div>
+  </div>
+
+  <section class="closing on-dark" aria-labelledby="close-title">
+    <div class="closing-inner">
+      <h2 id="close-title" data-reveal>Run it on your own box <em>tonight.</em></h2>
+      <div class="closing-grid">
+        <div class="term" data-reveal>
+          <div class="term-bar"><span>Terminal</span><button class="copy" type="button" data-copy="#term-text">Copy</button></div>
+<pre id="term-text"><span class="p">$ </span>git clone https://github.com/ShrinivasanT/Cerebrus
+<span class="p">$ </span>cd Cerebrus && ./scripts/setup.sh
+<span class="c"># demo mode: a fictional company Drive, fake embeddings, no accounts</span>
+<span class="p">$ </span>open http://localhost:3000</pre>
+        </div>
+        <div class="closing-side" data-reveal>
+          <p>Demo mode costs nothing and needs no Google or Telegram account. Add a provider key when you want real answers.</p>
+          <div class="ctas">
+            <a class="btn btn-primary" href="guide/">Read the docs <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+            <a class="btn btn-ghost" href="https://github.com/ShrinivasanT/Cerebrus">Star on GitHub</a>
+          </div>
+        </div>
+      </div>
+      <footer>
+        <span>Cerebrus · Apache 2.0</span>
+        <nav aria-label="Footer">
+          <a href="guide/">Docs</a>
+          <a href="guide/architecture.html">Architecture</a>
+          <a href="https://github.com/ShrinivasanT/Cerebrus/blob/main/ROADMAP.md">Roadmap</a>
+          <a href="https://github.com/ShrinivasanT/Cerebrus">GitHub</a>
+        </nav>
+      </footer>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script>
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const desktop = matchMedia("(min-width: 961px)").matches;
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  // Copy buttons.
+  $$("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
+    const t = document.querySelector(b.dataset.copy).innerText.replace(/^\$ /gm, "").split("\n").filter((l) => !l.startsWith("#")).join("\n");
+    try { await navigator.clipboard.writeText(t); b.textContent = "Copied"; } catch { b.textContent = "Select it"; }
+    setTimeout(() => (b.textContent = "Copy"), 1600);
+  }));
+
+  // Manifesto words, split now so the no-JS page keeps plain text.
+  $$("[data-words]").forEach((p) => { p.innerHTML = p.textContent.trim().split(/\s+/).map((w) => `<span class="w">${w}</span>`).join(" "); });
+
+  const showAll = () => {
+    $$("[data-reveal], .chat [data-step]").forEach((e) => e.classList.add("in"));
+    $$(".manifesto .w").forEach((e) => e.classList.add("on"));
+    $$(".beat").forEach((e) => e.classList.add("on"));
+    document.getElementById("approve").classList.add("done");
+  };
+  if (reduce || !window.gsap || !window.ScrollTrigger) { showAll(); return; }
+  gsap.registerPlugin(ScrollTrigger);
+
+  // Smooth scroll, driven by GSAP's ticker so ScrollTrigger stays in sync.
+  if (window.Lenis) {
+    const lenis = new Lenis({ duration: 1.15, easing: (t) => 1 - Math.pow(1 - t, 4) });
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add((t) => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+    $$('a[href^="#"]').forEach((a) => a.addEventListener("click", (e) => { const t = document.querySelector(a.getAttribute("href")); if (t) { e.preventDefault(); lenis.scrollTo(t, { offset: -24 }); } }));
+  }
+
+  // Hero: headline characters rise out of a soft blur, then the rest follows.
+  const chars = [];
+  $$("[data-split]").forEach((line) => {
+    const host = line.querySelector("em") || line;
+    const words = host.textContent.split(" ");
+    host.innerHTML = words.map((w) => `<span style="display:inline-block;white-space:nowrap">${[...w].map((c) => `<span class="char">${c}</span>`).join("")}</span>`).join(" ");
+    chars.push(...host.querySelectorAll(".char"));
+  });
+  const tl = gsap.timeline({ defaults: { ease: "expo.out" } });
+  tl.from(".nav", { y: -24, opacity: 0, duration: 1 }, 0)
+    .from(chars, { yPercent: 60, opacity: 0, filter: "blur(10px)", duration: 1.1, stagger: 0.018 }, 0.1)
+    .from("[data-hero]", { y: 24, opacity: 0, filter: "blur(6px)", duration: 1, stagger: 0.1 }, 0.55)
+    .from(".shot", { y: 60, opacity: 0, duration: 1.3, stagger: 0.08 }, 0.8);
+  setTimeout(() => tl.progress(1), 4000); // fail-safe: never leave the hero hidden
+
+  // Section reveals.
+  $$("[data-reveal]").forEach((el) => ScrollTrigger.create({ trigger: el, start: "top 85%", once: true, onEnter: () => el.classList.add("in") }));
+
+  // Manifesto: words light up at reading pace.
+  const words = $$(".manifesto .w");
+  ScrollTrigger.create({
+    trigger: ".manifesto p", start: "top 75%", end: "bottom 45%", scrub: true,
+    onUpdate: (s) => { const n = Math.round(s.progress * words.length); words.forEach((w, i) => w.classList.toggle("on", i < n)); },
+  });
+
+  // Nav turns graphite over the dark sections.
+  $$(".stage, .closing").forEach((sec) => ScrollTrigger.create({ trigger: sec, start: "top 40px", end: "bottom 40px", toggleClass: { targets: "#nav", className: "dark" } }));
+
+  // Signature: the answer stage. Pinned on desktop, scroll steps the conversation forward.
+  const steps = $$(".chat [data-step]"), beats = $$(".beat"), approve = document.getElementById("approve");
+  const setStage = (k) => {
+    steps.forEach((s) => s.classList.toggle("in", +s.dataset.step <= k));
+    beats.forEach((b) => b.classList.toggle("on", +b.dataset.beat <= k));
+    approve.classList.toggle("done", k >= 4);
+  };
+  if (desktop) {
+    ScrollTrigger.create({ trigger: "#stage-pin", start: "top top", end: "+=1800", pin: true, scrub: true, onUpdate: (s) => setStage(Math.floor(s.progress * 5.2) - 0) });
+    setStage(-1);
+    ScrollTrigger.create({ trigger: "#stage-pin", start: "top 60%", once: true, onEnter: () => setStage(Math.max(0, 0)) });
+  } else {
+    ScrollTrigger.create({ trigger: ".chat", start: "top 70%", once: true, onEnter: () => { [0, 1, 2, 3, 4].forEach((k) => setTimeout(() => setStage(k), k * 650)); } });
+  }
+
+  // Product strip: drag to scroll, slow drift when idle.
+  const strip = document.getElementById("strip"), track = document.getElementById("strip-track");
+  let x = 0, v = 0, dragging = false, lastX = 0, idle = 0;
+  const max = () => Math.max(0, track.scrollWidth - strip.clientWidth + 40);
+  strip.addEventListener("pointerdown", (e) => { dragging = true; lastX = e.clientX; strip.classList.add("dragging"); strip.setPointerCapture(e.pointerId); });
+  strip.addEventListener("pointermove", (e) => { if (!dragging) return; const dx = e.clientX - lastX; lastX = e.clientX; x -= dx; v = -dx; idle = 0; });
+  const end = () => { dragging = false; strip.classList.remove("dragging"); };
+  strip.addEventListener("pointerup", end); strip.addEventListener("pointercancel", end);
+  gsap.ticker.add(() => {
+    if (!dragging) { x += v; v *= 0.92; idle++; if (idle > 90 && Math.abs(v) < 0.1) x += 0.35; }
+    if (x > max()) { x = max(); v = 0; idle = -400; }
+    if (x < 0) { x = 0; v = 0; }
+    track.style.transform = `translate3d(${-x}px,0,0)`;
+  });
+})();
+</script>
+</body>
+</html>

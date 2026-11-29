@@ -32,7 +32,7 @@ export default function LevelsPage() {
   }
   return (
     <div className="stack">
-      <PageHeader eyebrow="People & access" title="Levels" lead="Classification levels, from most open to most restricted." />
+      <PageHeader title="Levels" lead="Classification levels, from most open to most restricted." />
       <p className="muted">Classification levels, from least to most sensitive (higher rank).</p>
       <form className="row" onSubmit={submit} aria-label="Create level">
         <label>

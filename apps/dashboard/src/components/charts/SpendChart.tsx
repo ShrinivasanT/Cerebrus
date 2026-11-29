@@ -13,7 +13,7 @@ export interface DailyRow {
   failed?: number;
 }
 
-export const PALETTE = ["#3b5bdb", "#2b8a3e", "#e67700", "#862e9c", "#0b7285", "#c92a2a", "#5f3dc4", "#495057"];
+export const PALETTE = ["#5a8c99", "#f6c90e", "#e07a3f", "#8fa3b0", "#2e4750", "#c9a227", "#7fae8e", "#6b7785"];
 
 export function pivot(rows: DailyRow[]): { data: Record<string, string | number>[]; groups: string[] } {
   const groups = [...new Set(rows.map((r) => r.group))].sort();

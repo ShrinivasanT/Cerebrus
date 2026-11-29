@@ -1,6 +1,6 @@
 """Build an AccessContext from the control schema and synced group membership.
 
-Contract (see docs/plans/phase-3-access-search.md §3): principals = user email, email domain,
+Contract (see docs/guide/access-control.html): principals = user email, email domain,
 ``anyone`` and every group reached transitively through ``brain.principal_groups``; grants =
 per source type, every level up to the highest-ranked ``max_level`` of the matching policies.
 No matching policy = no grant (strict R1).

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Getting started · Cerebrus docs</title>
+<meta name="description" content="Install Cerebrus, run demo mode and sign in for the first time." />
+<meta name="theme-color" content="#f7f7f7" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23F6C90E'/%3E%3Cpath d='M13 9a3 3 0 0 0-3 3 3 3 0 0 0-2 5.2A3.5 3.5 0 0 0 11.5 23 3 3 0 0 0 16 24.5v-13A2.5 2.5 0 0 0 13 9Zm6 0a3 3 0 0 1 3 3 3 3 0 0 1 2 5.2A3.5 3.5 0 0 1 20.5 23 3 3 0 0 1 16 24.5' fill='none' stroke='%23303841' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="preload" href="../assets/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="../assets/site.css" />
+<link rel="stylesheet" href="../assets/docs.css" />
+</head>
+<body>
+<header class="topbar">
+  <a class="wordmark" href="../"><span class="wordmark-mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3A2.5 2.5 0 0 0 7 5.5 2.5 2.5 0 0 0 4.5 10a3 3 0 0 0 .5 5.5A3 3 0 0 0 9.5 21 2.5 2.5 0 0 0 12 19V5.5A2.5 2.5 0 0 0 9.5 3Z"/><path d="M14.5 3A2.5 2.5 0 0 1 17 5.5 2.5 2.5 0 0 1 19.5 10a3 3 0 0 1-.5 5.5A3 3 0 0 1 14.5 21 2.5 2.5 0 0 1 12 19"/></svg></span>Cerebrus <small>Docs</small></a>
+  <nav aria-label="Site">
+    <a class="hide-sm" href="../">Home</a>
+    <a class="hide-sm" href="https://github.com/ShrinivasanT/Cerebrus">GitHub</a>
+    <button class="menu-toggle" type="button" aria-expanded="false">Menu</button>
+  </nav>
+</header>
+<div class="docs">
+  <aside class="side" aria-label="Docs"><p class="nav-label">Guide</p><ul><li><a href="./">Getting started</a></li><li><a href="using.html">Using Cerebrus</a></li><li><a href="access-control.html">Access control</a></li><li><a href="configuration.html">Configuration</a></li><li><a href="development.html">Development</a></li><li><a href="architecture.html">Architecture</a></li></ul><p class="nav-label">Project</p><ul><li><a href="https://github.com/ShrinivasanT/Cerebrus/blob/main/ROADMAP.md">Roadmap</a></li><li><a href="https://github.com/ShrinivasanT/Cerebrus">GitHub</a></li><li><a href="../">Home</a></li></ul></aside>
+  <main class="prose" id="main">
+<h1>Getting started</h1>
+<p class="lede">Cerebrus is a self-hosted assistant that indexes your company's documents and answers questions in chat, with sources, using only what the person asking is allowed to open. This page gets it running on one machine in demo mode.</p>
+
+<div class="cards">
+  <a href="using.html"><b>Using Cerebrus</b><span>Dashboard, user portal, the bot and approvals</span></a>
+  <a href="access-control.html"><b>Access control</b><span>Rules R1 to R5 and how they are enforced</span></a>
+  <a href="configuration.html"><b>Configuration</b><span>Google, LLM keys, Telegram and Composio</span></a>
+  <a href="development.html"><b>Development</b><span>Layout, tests and writing a plug-in</span></a>
+</div>
+
+<h2 id="what-you-get">What you get</h2>
+<ul>
+  <li><strong>Self-hosted.</strong> One <code>docker compose up</code> on your own infrastructure; documents never leave it.</li>
+  <li><strong>Permission-aware.</strong> Every answer is filtered by the source's own sharing and by your admin policies, before anything reaches the LLM.</li>
+  <li><strong>Personal context.</strong> Each person can connect their own Google Drive, Gmail and Calendar. GitHub runs through one shared company account.</li>
+  <li><strong>Approved actions.</strong> Anything that changes something, such as sending an email or creating an issue, shows the exact action with Approve and Reject first.</li>
+  <li><strong>Visible cost.</strong> Everyone sees their own usage, cost and a step-by-step trace of every answer; admins see the whole organisation.</li>
+  <li><strong>Your LLM keys.</strong> OpenAI, Anthropic or Gemini, routed through one LiteLLM gateway with budgets.</li>
+</ul>
+<p>Version 1 ships Google Drive as the data source, Telegram as the chat channel, and Gmail, Google Calendar and GitHub as tools. Slack, Teams and WhatsApp are on the <a href="https://github.com/ShrinivasanT/Cerebrus/blob/main/ROADMAP.md">roadmap</a>.</p>
+
+<figure>
+  <img src="../media/home.jpg" alt="The Home page: messages, LLM calls, tool calls and cost over 30 days, with a setup checklist" width="1600" height="1000" loading="lazy" />
+  <figcaption>Home, for a regular member: their own activity over 30 days.</figcaption>
+</figure>
+
+<h2 id="quick-start">Quick start</h2>
+<h3>Requirements</h3>
+<ul>
+  <li>Docker and Docker Compose v2</li>
+  <li><a href="https://docs.astral.sh/uv/">uv</a> (it installs Python 3.12 for you) and <code>openssl</code></li>
+  <li>An API key from at least one LLM provider, needed only for chat. Demo mode indexes documents without one.</li>
+  <li>Optional: a Google account for your own Drive, or a Google Workspace admin for production</li>
+  <li>Optional: a public HTTPS URL for Drive push notifications (in development, a tunnel such as ngrok or Cloudflare Tunnel)</li>
+</ul>
+
+<h3>Run it</h3>
+<pre><code>git clone https://github.com/ShrinivasanT/Cerebrus
+cd Cerebrus
+./scripts/setup.sh</code></pre>
+<p><code>setup.sh</code> creates <code>.env</code> from <code>.env.example</code>, generates every random secret that is still empty, checks that an LLM provider key and <code>DEFAULT_CHAT_MODEL</code> are set, starts the stack, creates the LiteLLM keys, runs migrations, creates the demo Drive source and runs the smoke test. It never overwrites values you already have, so it is safe to run again. The first run stops at the LLM check: add your provider key to <code>.env</code> and run it again.</p>
+
+<h2 id="demo-mode">Demo mode</h2>
+<p>Demo mode is the default. With <code>GOOGLE_DRIVE_MODE=fake</code> the brain indexes a built-in fictional company Drive (Acme Robotics) with fake embeddings, so it costs nothing and needs no Google account.</p>
+<pre><code>make brain-status                                     <span class="c"># 7 documents indexed, 2 skipped</span>
+make demo-drive ARGS="edit doc_robot_arm 'New text'"  <span class="c"># simulate a change in Drive</span></code></pre>
+<p>Telegram, tools and answers have fake modes too (<code>TELEGRAM_MODE=fake</code>, <code>COMPOSIO_MODE=fake</code>, <code>AGENT_LLM_BACKEND=fake</code>), so you can try the whole flow from a terminal. See <a href="using.html#the-bot">the bot</a>.</p>
+
+<h2 id="first-login">First login</h2>
+<p>Open the dashboard at <a href="http://localhost:3000">http://localhost:3000</a> and sign in with <code>BOOTSTRAP_ADMIN_EMAIL</code> and the <code>BOOTSTRAP_ADMIN_PASSWORD</code> stored in <code>.env</code>. The API is at <code>http://localhost:8000</code>, with interactive docs at <code>/docs</code> when <code>APP_ENV=development</code>.</p>
+<p>New people sign up with email and password (limited to <code>SIGNUP_ALLOWED_DOMAINS</code>) or with Google. They wait as <strong>pending</strong> until an admin approves them under <strong>Users</strong>.</p>
+
+<h2 id="how-it-works">How it works</h2>
+<pre><code>Telegram ──► Event Receiver ──► RabbitMQ ──► Agent ──► Brain ──► Postgres + pgvector
+Google Drive ──► Event Receiver ──► RabbitMQ ──► Brain workers ──► MinIO (raw files)
+                         LLM Gateway (LiteLLM) ──► OpenAI / Anthropic / Gemini</code></pre>
+<ol>
+  <li><strong>Ingestion.</strong> When a file changes in Drive, the brain workers fetch it with its permissions and store the raw file, then chunk it, embed it and save the chunks with their access rules.</li>
+  <li><strong>Query.</strong> A user messages the Telegram bot. The policy module builds that user's access context, so search returns only chunks they may see.</li>
+  <li><strong>Answer.</strong> The agent reasons over those chunks through the LLM gateway, checks that every citation is in the allowed set, then replies.</li>
+</ol>
+<p>The <a href="architecture.html">architecture diagram</a> shows every service and queue.</p>
+
+<nav class="pager" aria-label="Pages"><a href="using.html"><small>Next</small>Using Cerebrus</a></nav>
+  </main>
+  <aside class="outline" aria-label="On this page"><p class="nav-label">On this page</p><ul></ul></aside>
+</div>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

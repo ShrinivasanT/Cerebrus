@@ -15,11 +15,11 @@ import type { MyDailyUsage } from "../../api/types";
 import "../components.css";
 
 export const SERIES = [
-  { key: "messages", label: "Messages", color: "#6366f1" },
-  { key: "llm_calls", label: "LLM calls", color: "#0ea5e9" },
-  { key: "tool_calls", label: "Tool calls", color: "#10b981" },
+  { key: "messages", label: "Messages", color: "#5a8c99" },
+  { key: "llm_calls", label: "LLM calls", color: "#f6c90e" },
+  { key: "tool_calls", label: "Tool calls", color: "#8fa3b0" },
 ] as const;
-export const COST_COLOR = "#f59e0b";
+export const COST_COLOR = "#e07a3f";
 
 const shortDay = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });

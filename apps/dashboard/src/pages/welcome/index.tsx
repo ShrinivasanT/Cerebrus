@@ -41,7 +41,7 @@ export default function WelcomePage() {
           <span className="brand-mark">
             <Icon name="brain" size={18} />
           </span>
-          Company Brain
+          Cerebrus
         </div>
         <button type="button" className="ghost sm" onClick={() => void logout()}>
           Sign out
@@ -64,7 +64,7 @@ export default function WelcomePage() {
             <div className="stack tight">
               <h1>Welcome, {name}</h1>
               <p className="muted">
-                Your account is approved. Link a chat app so you can ask the company brain questions and get answers
+                Your account is approved. Link a chat app so you can ask Cerebrus questions and get answers
                 with sources. You can skip this and do it later from Connections.
               </p>
             </div>

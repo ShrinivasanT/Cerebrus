@@ -37,9 +37,8 @@ export default function HomePage() {
   return (
     <div className="stack loose">
       <PageHeader
-        eyebrow="Home"
         title={`${greeting()}, ${name}`}
-        lead="Your own activity with the company brain over the last 30 days."
+        lead="Your own activity with Cerebrus over the last 30 days."
         actions={
           <Link to="/connections" className="btn">
             <Icon name="link" size={15} /> Manage connections

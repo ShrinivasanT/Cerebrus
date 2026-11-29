@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Access control · Cerebrus docs</title>
+<meta name="description" content="How Cerebrus decides what each person can find, and how that is enforced." />
+<meta name="theme-color" content="#f7f7f7" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23F6C90E'/%3E%3Cpath d='M13 9a3 3 0 0 0-3 3 3 3 0 0 0-2 5.2A3.5 3.5 0 0 0 11.5 23 3 3 0 0 0 16 24.5v-13A2.5 2.5 0 0 0 13 9Zm6 0a3 3 0 0 1 3 3 3 3 0 0 1 2 5.2A3.5 3.5 0 0 1 20.5 23 3 3 0 0 1 16 24.5' fill='none' stroke='%23303841' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="preload" href="../assets/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="../assets/site.css" />
+<link rel="stylesheet" href="../assets/docs.css" />
+</head>
+<body>
+<header class="topbar">
+  <a class="wordmark" href="../"><span class="wordmark-mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3A2.5 2.5 0 0 0 7 5.5 2.5 2.5 0 0 0 4.5 10a3 3 0 0 0 .5 5.5A3 3 0 0 0 9.5 21 2.5 2.5 0 0 0 12 19V5.5A2.5 2.5 0 0 0 9.5 3Z"/><path d="M14.5 3A2.5 2.5 0 0 1 17 5.5 2.5 2.5 0 0 1 19.5 10a3 3 0 0 1-.5 5.5A3 3 0 0 1 14.5 21 2.5 2.5 0 0 1 12 19"/></svg></span>Cerebrus <small>Docs</small></a>
+  <nav aria-label="Site">
+    <a class="hide-sm" href="../">Home</a>
+    <a class="hide-sm" href="https://github.com/ShrinivasanT/Cerebrus">GitHub</a>
+    <button class="menu-toggle" type="button" aria-expanded="false">Menu</button>
+  </nav>
+</header>
+<div class="docs">
+  <aside class="side" aria-label="Docs"><p class="nav-label">Guide</p><ul><li><a href="./">Getting started</a></li><li><a href="using.html">Using Cerebrus</a></li><li><a href="access-control.html">Access control</a></li><li><a href="configuration.html">Configuration</a></li><li><a href="development.html">Development</a></li><li><a href="architecture.html">Architecture</a></li></ul><p class="nav-label">Project</p><ul><li><a href="https://github.com/ShrinivasanT/Cerebrus/blob/main/ROADMAP.md">Roadmap</a></li><li><a href="https://github.com/ShrinivasanT/Cerebrus">GitHub</a></li><li><a href="../">Home</a></li></ul></aside>
+  <main class="prose" id="main">
+<h1>Access control</h1>
+<p class="lede">A person can find a chunk only if the source's own sharing and the admin's policy both allow it. Two independent layers enforce that, so a bug in one still fails closed.</p>
+
+<h2 id="rules">The rules</h2>
+<table>
+  <thead><tr><th>Rule</th><th>What it says</th></tr></thead>
+  <tbody>
+    <tr><td>R1</td><td>Access requires both the source ACL and the admin policy to allow it.</td></tr>
+    <tr><td>R2</td><td>Automation can only tighten access. Widening it needs an explicit admin rule.</td></tr>
+    <tr><td>R3</td><td>Filtering happens before retrieval, so restricted data never enters the LLM context.</td></tr>
+    <tr><td>R4</td><td>User-level tools (Gmail, Calendar) act with the user's own credentials. Org-level tools (GitHub) use one shared account the admin connects; tool policies decide who may use it, the user approves every write, and the audit log records who asked.</td></tr>
+    <tr><td>R5</td><td>The system never reveals that restricted content exists.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="access-context">The access context</h2>
+<p>The brain builds each user's access context from their identity; a caller never supplies it. It holds:</p>
+<ul>
+  <li>the user, every group they belong to (nested), their email domain and <code>anyone</code>;</li>
+  <li>the classification levels their roles and departments allow, per source type.</li>
+</ul>
+<p>No matching policy means no access, and pending or disabled users get nothing. Unlinked or anonymous callers are <code>anyone</code> at <code>public</code> level, and only if an "everyone" policy allows it. There is no admin bypass: admins see what Drive and policy allow, like anyone else.</p>
+<figure>
+  <img src="../media/profile.jpg" alt="Profile page listing roles, departments, the highest document level per source and tool access" width="1600" height="1000" loading="lazy" />
+  <figcaption>Each person can see their own access context on their Profile page, read-only.</figcaption>
+</figure>
+
+<h2 id="enforcement">Two layers of enforcement</h2>
+<ol>
+  <li><strong>SQL predicates.</strong> Every search, graph and citation query filters on the access context.</li>
+  <li><strong>Row-level security.</strong> Transaction-local settings drive Postgres RLS on the read-only <code>brain_search</code> role. With no settings, that role sees zero rows.</li>
+</ol>
+<p>Entities and edges in the knowledge graph carry the ACL of the chunks they came from, and the agent checks every citation against the allowed set before a reply goes out.</p>
+
+<h2 id="tests">The test suite</h2>
+<p><code>make test-access</code> must pass before any merge. It checks that restricted content never comes back from search, never appears in a prompt and is never cited, across a matrix of personas, sharing changes and policies.</p>
+<pre><code>make test-access
+make search-as WHO=alice@demo.test Q="robot arm"   <span class="c"># search as a persona</span>
+make search-as WHO=anonymous Q="salary bands"      <span class="c"># the same search as an anonymous caller</span></code></pre>
+
+<nav class="pager" aria-label="Pages"><a href="using.html"><small>Previous</small>Using Cerebrus</a><a href="configuration.html"><small>Next</small>Configuration</a></nav>
+  </main>
+  <aside class="outline" aria-label="On this page"><p class="nav-label">On this page</p><ul></ul></aside>
+</div>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

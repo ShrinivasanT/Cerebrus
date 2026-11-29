@@ -1,27 +1,24 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Company Brain Architecture</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../assets/site.css">
+<title>Architecture · Cerebrus docs</title>
 <style>
 /* Layout: single reading column (max 1120px) — header, diagram with detail panel, 2-up flows, 2-up service cards, Composio callout, rules. Layers carry color; the intelligence layer owns the accent; external cloud is warm grey outside a dashed compose boundary. */
 :root{
-  --bg:#f5f6f8; --surface:#ffffff; --surface-2:#fafbfc; --fg:#151a21; --muted:#5a6473; --faint:#8a93a1; --line:#dde1e7;
-  --accent:#2c56d1; --accent-ink:#1f45b3; --accent-tint:#eaf0fd;
+  --bg:#f7f7f7; --surface:#ffffff; --surface-2:#fafbfc; --fg:#303841; --muted:#5a6473; --faint:#8a93a1; --line:#dde1e7;
+  --accent:#2e4750; --accent-ink:#233841; --accent-tint:#fdf4cc;
   --int-line:#8792a2; --int-tint:#eef0f4;
   --edge-line:#b9822f; --edge-tint:#fbf4e8;
   --msg-line:#8565b8; --msg-tint:#f3effa;
   --data-line:#3f8a66; --data-tint:#eaf5ef;
   --ext-line:#9d978c; --ext-tint:#efede8; --ext-ink:#6b655b;
   --warn:#9a5b12; --warn-tint:#fdf3e3;
-  --code-bg:#f0f2f6; --kw:#2c56d1; --op:#b9622f;
-  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --code-bg:#f0f2f6; --kw:#2e4750; --op:#b9622f;
+  --sans:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0e1116; --surface:#161a21; --surface-2:#12161c; --fg:#e5e8ed; --muted:#9aa3b1; --faint:#6d7685; --line:#272d36;
-  --accent:#7d9cff; --accent-ink:#a3b9ff; --accent-tint:#18213a;
+  --bg:#262c33; --surface:#303841; --surface-2:#2b3239; --fg:#f7f7f7; --muted:#9aa3b1; --faint:#6d7685; --line:#3d4650;
+  --accent:#f6c90e; --accent-ink:#ffd83d; --accent-tint:#3a3a24;
   --int-line:#6e7a8b; --int-tint:#171b22;
   --edge-line:#cf9a4d; --edge-tint:#211b12;
   --msg-line:#a88ade; --msg-tint:#1d1828;
@@ -32,8 +29,8 @@
   color-scheme:dark;
 }}
 :root[data-theme="dark"]{
-  --bg:#0e1116; --surface:#161a21; --surface-2:#12161c; --fg:#e5e8ed; --muted:#9aa3b1; --faint:#6d7685; --line:#272d36;
-  --accent:#7d9cff; --accent-ink:#a3b9ff; --accent-tint:#18213a;
+  --bg:#262c33; --surface:#303841; --surface-2:#2b3239; --fg:#f7f7f7; --muted:#9aa3b1; --faint:#6d7685; --line:#3d4650;
+  --accent:#f6c90e; --accent-ink:#ffd83d; --accent-tint:#3a3a24;
   --int-line:#6e7a8b; --int-tint:#171b22;
   --edge-line:#cf9a4d; --edge-tint:#211b12;
   --msg-line:#a88ade; --msg-tint:#1d1828;
@@ -208,17 +205,15 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding
 <div class="wrap">
 
 <header>
-  <div class="eyebrow">Cerebrus · System design</div>
-  <h1>Company Brain — System Architecture</h1>
+  <p><a href="./" style="font-size:14px">← Back to the docs</a></p>
+  <h1>Cerebrus system architecture</h1>
   <p class="subtitle">Self-hosted enterprise brain with permission-aware retrieval and multi-channel agents</p>
   <div class="tags">
     <span class="tag">Self-hosted</span><span class="tag">Docker Compose</span><span class="tag">Bring your own LLM keys</span><span class="tag">Role-based access</span>
   </div>
   <dl class="docmeta">
-    <div><dt>Status</dt><dd>Draft v0.2</dd></div>
-    <div><dt>Audience</dt><dd>Engineering, technical stakeholders</dd></div>
+        <div><dt>Audience</dt><dd>Engineering, technical stakeholders</dd></div>
     <div><dt>Deploy unit</dt><dd><code>docker compose up</code></dd></div>
-    <div><dt>Updated</dt><dd>20 Oct 2026</dd></div>
   </dl>
 </header>
 
@@ -232,7 +227,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding
   <div class="diagram-shell" id="shell">
     <p class="scroll-hint">Scroll sideways to see the full diagram →</p>
     <div class="diagram-scroll">
-<svg viewBox="0 0 1120 944" role="img" aria-label="Company Brain architecture. Chat platforms and data sources outside the compose boundary send events to the Event Receiver, which publishes to RabbitMQ queues for inbound messages and ingestion jobs. The Agent Service consumes inbound messages, searches the Company Brain directly with the user's access context, calls Composio Cloud over MCP as the user, and publishes outbound replies that the Channel Gateway posts back to chat. Agent and Brain call models through the LLM Gateway, which routes to external LLM providers. The Brain stores data in Postgres and MinIO. The Dashboard talks to the Control Plane API, which uses Postgres.">
+<svg viewBox="0 0 1120 944" role="img" aria-label="Cerebrus architecture. Chat platforms and data sources outside the compose boundary send events to the Event Receiver, which publishes to RabbitMQ queues for inbound messages and ingestion jobs. The Agent Service consumes inbound messages, searches the Cerebrus directly with the user's access context, calls Composio Cloud over MCP as the user, and publishes outbound replies that the Channel Gateway posts back to chat. Agent and Brain call models through the LLM Gateway, which routes to external LLM providers. The Brain stores data in Postgres and MinIO. The Dashboard talks to the Control Plane API, which uses Postgres.">
   <defs>
     <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
     <marker id="ah-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
@@ -351,9 +346,9 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding
   </g>
 
   <!-- intelligence -->
-  <g class="node L-intel" data-id="brain" tabindex="0" role="button" aria-label="Company Brain">
+  <g class="node L-intel" data-id="brain" tabindex="0" role="button" aria-label="Cerebrus">
     <rect class="box" x="252" y="568" width="232" height="92" rx="8"/>
-    <text class="t" x="268" y="594">Company Brain</text>
+    <text class="t" x="268" y="594">Cerebrus</text>
     <text class="s" x="268" y="613">ingest · index · search</text>
     <rect class="chip" x="268" y="626" width="44" height="20" rx="4"/><text class="ct" x="290" y="640" text-anchor="middle">API</text>
     <rect class="chip" x="318" y="626" width="66" height="20" rx="4"/><text class="ct" x="351" y="640" text-anchor="middle">workers</text>
@@ -426,7 +421,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding
         <li class="step"><span class="num">1</span><div class="step-body"><p>A user messages the bot in Slack.</p><div class="svc"><span class="lc-ext">Slack</span><span class="lc-edge">Event Receiver</span></div></div></li>
         <li class="step key"><span class="num">2</span><div class="step-body"><p>The Channel Gateway resolves the user (unapproved users get Public only) and the message lands on <code>inbound messages</code>.</p><div class="svc"><span class="lc-edge">Channel Gateway</span><span class="lc-msg">inbound messages</span></div></div></li>
         <li class="step key"><span class="num">3</span><div class="step-body"><p>The Agent picks up the message. The Policy Module builds the access context: principals, sources, max level and allowed tools.</p><div class="svc"><span class="lc-intel">Agent</span><span class="lc-intel">Policy Module</span></div></div></li>
-        <li class="step key"><span class="num">4</span><div class="step-body"><p>The Agent calls the Brain directly. Search is filtered by ACL and level in SQL, so only allowed chunks come back.</p><div class="svc"><span class="lc-intel">Company Brain</span><span class="lc-data">Postgres RLS</span></div></div></li>
+        <li class="step key"><span class="num">4</span><div class="step-body"><p>The Agent calls the Brain directly. Search is filtered by ACL and level in SQL, so only allowed chunks come back.</p><div class="svc"><span class="lc-intel">Cerebrus</span><span class="lc-data">Postgres RLS</span></div></div></li>
         <li class="step key"><span class="num">5</span><div class="step-body"><p>The Agent reasons through the LLM Gateway. Tool calls are checked by policy, then sent to Composio over MCP as the user. Writes need approval.</p><div class="svc"><span class="lc-intel">LLM Gateway</span><span class="lc-intel">Policy Module</span><span class="lc-ext">Composio</span></div></div></li>
         <li class="step key"><span class="num">6</span><div class="step-body"><p>Final check: every citation must be in the allowed set.</p><div class="svc"><span class="lc-intel">Policy Module</span></div></div></li>
         <li class="step"><span class="num">7</span><div class="step-body"><p>The reply goes to <code>outbound replies</code>, and the Channel Gateway posts it in the Slack thread. Usage, cost and trace are logged to the Dashboard.</p><div class="svc"><span class="lc-msg">outbound replies</span><span class="lc-edge">Channel Gateway</span><span class="lc-int">Dashboard</span></div></div></li>
@@ -448,7 +443,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding
     <article class="card"><span class="ic edge"><svg viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span><div class="card-body"><h3>Channel Gateway<small>edge</small></h3><p>Slack, Teams and Telegram adapters on official APIs. Normalizes messages, resolves users and sends replies in threads.</p></div></article>
     <article class="card"><span class="ic msg"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 6v12M12 6v12M16 6v12"/></svg></span><div class="card-body"><h3>RabbitMQ<small>messaging</small></h3><p>Decouples services with queues for inbound messages, ingestion jobs and outbound replies. Handles retries and dead-lettering.</p></div></article>
     <article class="card"><span class="ic intel"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2"/><circle cx="19" cy="5" r="2.2"/><circle cx="19" cy="19" r="2.2"/><circle cx="12" cy="12" r="2.2"/><path d="M7.2 12h2.6M13.8 10.6l3.6-4M13.8 13.4l3.6 4"/></svg></span><div class="card-body"><h3>Agent Service<small>intelligence · LangGraph</small></h3><p>LangGraph reasoning with direct brain search. MCP client for Composio tools, with policy checks and human approval for writes.</p></div></article>
-    <article class="card"><span class="ic intel"><svg viewBox="0 0 24 24"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5L12 21l9-4.5"/></svg></span><div class="card-body"><h3>Company Brain<small>intelligence · API + workers</small></h3><p>Connectors with backfill, events and reconciliation. Parsing, chunking, embeddings, entity extraction, ACL sync and permission-filtered retrieval.</p></div></article>
+    <article class="card"><span class="ic intel"><svg viewBox="0 0 24 24"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5L12 21l9-4.5"/></svg></span><div class="card-body"><h3>Cerebrus<small>intelligence · API + workers</small></h3><p>Connectors with backfill, events and reconciliation. Parsing, chunking, embeddings, entity extraction, ACL sync and permission-filtered retrieval.</p></div></article>
     <article class="card"><span class="ic intel"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div class="card-body"><h3>Policy Module<small>intelligence · shared library</small></h3><p>Builds the per-request access context used by the brain, the agent, tool calls and the final answer check.</p></div></article>
     <article class="card"><span class="ic intel"><svg viewBox="0 0 24 24"><path d="M3 12h6M15 6h6M15 18h6"/><path d="M9 12c3 0 3-6 6-6M9 12c3 0 3 6 6 6"/></svg></span><div class="card-body"><h3>LLM Gateway<small>intelligence · LiteLLM</small></h3><p>Routes every model call to the providers the admin configured. Logs cost, enforces budgets and handles fallbacks.</p></div></article>
     <article class="card"><span class="ic data"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-13"/><path d="M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></svg></span><div class="card-body"><h3>Data stores<small>data</small></h3><p>Postgres with pgvector and RLS for all structured, vector and graph data. MinIO for raw files.</p></div></article>
@@ -493,7 +488,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding
   </div>
 </section>
 
-<footer><span>Draft v0.2 — for internal review</span><span>Company Brain · Cerebrus</span></footer>
+<footer><span>Draft v0.2 — for internal review</span><span>Cerebrus · Cerebrus</span></footer>
 </div>
 
 <script>
@@ -511,7 +506,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding
     mq:{n:"RabbitMQ",l:"msg",s:"Decouples the edge from the agent and the workers.",b:["inbound messages → Agent Service","ingestion jobs → Brain workers","outbound replies → Channel Gateway","Retries and dead-letter queues"]},
     policy:{n:"Policy Module",l:"intel",s:"Shared library, not a service. Builds the access context for each request.",b:["Principals, allowed sources, max level, allowed tools","Used by Brain search, Agent tool calls and the final citation check","Reads policies from the Control Plane"]},
     agent:{n:"Agent Service",l:"intel",s:"LangGraph reasoning loop that answers each message.",b:["Consumes inbound messages, publishes outbound replies","Calls the Brain API directly with the user's access context","MCP client for Composio; tool calls checked by policy","Human approval before write actions"]},
-    brain:{n:"Company Brain",l:"intel",s:"API for permission-filtered retrieval, plus workers for ingestion.",b:["Connectors: backfill, events, reconciliation","Parsing, chunking, embeddings, entity extraction","ACL sync per source","Search filtered by ACL and level in SQL (R3)"]},
+    brain:{n:"Cerebrus",l:"intel",s:"API for permission-filtered retrieval, plus workers for ingestion.",b:["Connectors: backfill, events, reconciliation","Parsing, chunking, embeddings, entity extraction","ACL sync per source","Search filtered by ACL and level in SQL (R3)"]},
     llm:{n:"LLM Gateway",l:"intel",s:"LiteLLM proxy in front of every model call.",b:["Completions for the Agent, embeddings for the Brain","Routes to admin-configured providers","Cost logging, budgets and fallbacks"]},
     pg:{n:"Postgres",l:"data",s:"One database for structured, vector and graph data.",b:["pgvector for semantic search","Full-text search","Graph tables for entities","Row-level security enforces ACL and level","Per-service schemas"]},
     minio:{n:"MinIO",l:"data",s:"S3-compatible object store for raw source files.",b:["Original files kept for re-parsing","Stays inside the deployment"]}

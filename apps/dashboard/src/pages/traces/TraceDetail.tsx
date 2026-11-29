@@ -118,7 +118,6 @@ export default function TraceDetailPage({ mine = false }: { mine?: boolean }) {
       </p>
       <div className="page-head">
         <div>
-          <div className="eyebrow">Trace</div>
           <h1>{q.data?.spans.find((s) => !s.parent_id)?.span ?? "Trace"}</h1>
           <p className="lead mono">{traceId}</p>
         </div>

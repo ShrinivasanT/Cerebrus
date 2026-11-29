@@ -6,7 +6,7 @@ containers read it as /run/secrets/google-oauth-token.json (./secrets is mounted
 Never prints tokens.
 
 Needs a Desktop-app OAuth client JSON at GOOGLE_OAUTH_CLIENT_FILE (env, then .env, then the
-default secrets/google-oauth-client.json). See docs/third-party-setup.md, section B.
+default secrets/google-oauth-client.json). See docs/guide/configuration.html, "Your own Drive".
 """
 
 import os
@@ -43,7 +43,7 @@ def main() -> int:
         print(f"error: OAuth client file not found: {client_file}", file=sys.stderr)
         print(
             "Create a Desktop-app OAuth client and download its JSON there "
-            "(docs/third-party-setup.md, section B).",
+            "(docs/guide/configuration.html, "Your own Drive").",
             file=sys.stderr,
         )
         return 1
