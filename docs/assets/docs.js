@@ -31,6 +31,13 @@
     pre.appendChild(b);
   });
 
+  document.querySelectorAll(".theme-toggle").forEach((b) => b.addEventListener("click", () => {
+    const root = document.documentElement;
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem("cerebrus-theme", root.dataset.theme); } catch {}
+  }));
+
   const toggle = document.querySelector(".menu-toggle");
   toggle?.addEventListener("click", () => {
     const open = document.body.classList.toggle("menu-open");

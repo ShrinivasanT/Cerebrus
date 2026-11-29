@@ -1,6 +1,6 @@
 /* Shared tokens for the landing page and the docs. Palette: graphite #303841, deep slate #2E4750,
  * signal yellow #F6C90E, paper #F7F7F7. Yellow is a fill and a mark, never body text on paper. */
-html, body { background: #f7f7f7; }
+html, body { background: var(--paper, #f7f7f7); }
 
 @font-face {
   font-family: "Schibsted Grotesk"; font-style: normal; font-weight: 400 800; font-display: swap;
@@ -12,12 +12,16 @@ html, body { background: #f7f7f7; }
 }
 
 :root {
+  --graphite: #303841; /* constant: text on yellow, dark panels */
   --ink: #303841;
   --slate: #2e4750;
   --signal: #f6c90e;
   --signal-hover: #e8bc00;
   --paper: #f7f7f7;
   --white: #ffffff;
+  --panel: #303841;
+  --nav-bg: rgba(247, 247, 247, 0.8);
+  --warn-bg: #fff8db;
   --ink-80: rgba(48, 56, 65, 0.8);
   --ink-60: rgba(48, 56, 65, 0.74);
   --ink-40: rgba(48, 56, 65, 0.42);
@@ -34,6 +38,39 @@ html, body { background: #f7f7f7; }
   --gutter: clamp(20px, 5vw, 64px);
   color-scheme: light;
 }
+/* Dark theme: follows the system unless the visitor picks one (html[data-theme]). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink: #f7f7f7;
+    --slate: #9cc5d0;
+    --paper: #262c33;
+    --white: #303841;
+    --panel: #1d2227;
+    --nav-bg: rgba(38, 44, 51, 0.8);
+    --warn-bg: rgba(246, 201, 14, 0.1);
+    --ink-80: rgba(247, 247, 247, 0.86);
+    --ink-60: rgba(247, 247, 247, 0.72);
+    --ink-40: rgba(247, 247, 247, 0.4);
+    --ink-12: rgba(247, 247, 247, 0.12);
+    --ink-06: rgba(247, 247, 247, 0.06);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ink: #f7f7f7;
+  --slate: #9cc5d0;
+  --paper: #262c33;
+  --white: #303841;
+  --panel: #1d2227;
+  --nav-bg: rgba(38, 44, 51, 0.8);
+  --warn-bg: rgba(246, 201, 14, 0.1);
+  --ink-80: rgba(247, 247, 247, 0.86);
+  --ink-60: rgba(247, 247, 247, 0.72);
+  --ink-40: rgba(247, 247, 247, 0.4);
+  --ink-12: rgba(247, 247, 247, 0.12);
+  --ink-06: rgba(247, 247, 247, 0.06);
+  color-scheme: dark;
+}
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
@@ -43,7 +80,7 @@ body {
 }
 img, video { max-width: 100%; height: auto; display: block; }
 a { color: inherit; }
-::selection { background: var(--signal); color: var(--ink); }
+::selection { background: var(--signal); color: var(--graphite); }
 :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; border-radius: 6px; }
 * { scrollbar-color: var(--ink-40) transparent; }
 code, pre, kbd { font-family: var(--mono); font-size: 0.875em; }
@@ -56,11 +93,11 @@ code, pre, kbd { font-family: var(--mono); font-size: 0.875em; }
 }
 .btn:active { transform: scale(0.97); }
 .btn .chip {
-  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--signal);
+  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--graphite); color: var(--signal);
   transition: transform 0.35s var(--ease-out);
 }
 .btn:hover .chip { transform: rotate(-45deg); }
-.btn-primary { background: var(--signal); color: var(--ink); }
+.btn-primary { background: var(--signal); color: var(--graphite); }
 .btn-primary:hover { background: var(--signal-hover); }
 .btn-ghost { padding: 0 22px; border-color: var(--ink-12); color: var(--ink); background: transparent; }
 .btn-ghost:hover { border-color: var(--ink-40); }
@@ -68,8 +105,22 @@ code, pre, kbd { font-family: var(--mono); font-size: 0.875em; }
 .on-dark .btn-ghost:hover { border-color: var(--on-dark-45); }
 
 .wordmark { display: inline-flex; align-items: center; gap: 10px; font: 600 17px/1 var(--sans); letter-spacing: -0.02em; text-decoration: none; }
-.wordmark-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--signal); display: grid; place-items: center; color: var(--ink); flex: none; }
+.wordmark-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--signal); display: grid; place-items: center; color: var(--graphite); flex: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Theme toggle: one icon button, sun in dark mode, moon in light. */
+.theme-toggle {
+  width: 36px; height: 36px; flex: none; display: inline-grid; place-items: center; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--ink-12); background: transparent; color: inherit; transition: background 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+.theme-toggle:hover { background: var(--ink-06); border-color: var(--ink-40); }
+.theme-toggle .sun { display: none; }
+:root[data-theme="dark"] .theme-toggle .sun { display: block; }
+:root[data-theme="dark"] .theme-toggle .moon { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-toggle .sun { display: block; }
+  :root:not([data-theme="light"]) .theme-toggle .moon { display: none; }
 }

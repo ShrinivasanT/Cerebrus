@@ -24,15 +24,16 @@ html.js [data-reveal].in { opacity: 1; transform: none; filter: none; transition
 .nav {
   position: fixed; z-index: 50; top: 16px; left: 50%; transform: translateX(-50%); width: min(1120px, calc(100% - 32px));
   display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 8px 8px 18px; border-radius: 999px;
-  background: rgba(247, 247, 247, 0.78); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+  background: var(--nav-bg); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
   border: 1px solid var(--ink-06); box-shadow: 0 4px 14px rgba(48, 56, 65, 0.06);
   transition: background 0.4s var(--ease), border-color 0.4s var(--ease), color 0.4s var(--ease);
 }
-.nav.dark { background: rgba(48, 56, 65, 0.82); border-color: var(--on-dark-12); color: var(--on-dark); }
+.nav.dark { background: rgba(29, 34, 39, 0.82); border-color: var(--on-dark-12); color: var(--on-dark); }
 .nav-links { display: flex; gap: 4px; }
 .nav-links a { padding: 8px 14px; border-radius: 999px; font-size: 14px; text-decoration: none; color: inherit; opacity: 0.78; transition: opacity 0.2s, background 0.2s; }
 .nav-links a:hover { opacity: 1; background: var(--ink-06); }
 .nav.dark .nav-links a:hover { background: var(--on-dark-12); }
+.nav-end { display: flex; align-items: center; gap: 8px; }
 .nav .btn { height: 40px; font-size: 14px; padding: 0 6px 0 16px; }
 .nav .btn .chip { width: 28px; height: 28px; }
 
@@ -41,7 +42,7 @@ html.js [data-reveal].in { opacity: 1; transform: none; filter: none; transition
 .status { display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px 6px 10px; border-radius: 999px; background: var(--white); border: 1px solid var(--ink-12); font-size: 13px; color: var(--ink-80); }
 .status i { width: 8px; height: 8px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 3px rgba(246, 201, 14, 0.25); }
 .hero h1 {
-  margin: 28px 0 0; font-weight: 400; font-size: clamp(46px, 8.2vw, 112px); line-height: 0.95; letter-spacing: -0.045em; max-width: 12ch;
+  margin: 28px 0 0; font-weight: 400; font-size: clamp(46px, 8.2vw, 112px); line-height: 0.95; letter-spacing: -0.045em; max-width: 15ch;
 }
 .hero h1 em, .serif { font-style: normal; color: var(--slate); }
 .hero h1 .line { display: block; }
@@ -52,7 +53,7 @@ html.js [data-reveal].in { opacity: 1; transform: none; filter: none; transition
 .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
 .cmd {
   margin-top: 28px; display: inline-flex; align-items: center; gap: 14px; padding: 10px 10px 10px 18px; border-radius: 14px;
-  background: var(--ink); color: var(--on-dark); font: 400 14px/1.4 var(--mono); max-width: 100%;
+  background: var(--panel); color: var(--on-dark); font: 400 14px/1.4 var(--mono); max-width: 100%;
 }
 .cmd span { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
 .cmd span::before { content: "$ "; color: var(--signal); }
@@ -76,7 +77,7 @@ html.js .manifesto .w.on { opacity: 1; }
 .manifesto .sig::before { content: ""; width: 40px; height: 1px; background: var(--ink-40); }
 
 /* --- the answer stage (signature) ----------------------------------------------------------- */
-.stage { position: relative; background: var(--ink); color: var(--on-dark); }
+.stage { position: relative; background: var(--panel); color: var(--on-dark); }
 .stage-pin { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(32px, 6vw, 96px); align-items: center; max-width: 1240px; margin: 0 auto; padding: 120px var(--gutter) 80px; }
 .stage h2 { margin: 0; font-weight: 400; font-size: clamp(36px, 4.6vw, 64px); line-height: 1; letter-spacing: -0.04em; }
 .stage h2 em { font-style: normal; color: var(--signal); }
@@ -96,7 +97,7 @@ html.js .manifesto .w.on { opacity: 1; }
 .chat-head small { color: var(--on-dark-45); font-size: 12.5px; }
 .thread { display: flex; flex-direction: column; gap: 10px; padding: 16px 4px 4px; flex: 1; justify-content: flex-end; }
 .msg { max-width: 86%; padding: 11px 14px; border-radius: 18px; font-size: 14.5px; line-height: 1.5; }
-.msg.me { align-self: flex-end; background: var(--slate); border-bottom-right-radius: 6px; }
+.msg.me { align-self: flex-end; background: #2e4750; border-bottom-right-radius: 6px; }
 .msg.bot { align-self: flex-start; background: #343d47; border-bottom-left-radius: 6px; }
 .msg .cite { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(246, 201, 14, 0.14); color: var(--signal); font-size: 12.5px; }
 .trace { align-self: stretch; font: 400 12px/1.55 var(--mono); color: var(--on-dark-45); padding: 10px 12px; border-left: 0; border-radius: 12px; background: rgba(0, 0, 0, 0.18); }
@@ -107,7 +108,7 @@ html.js .manifesto .w.on { opacity: 1; }
 .approve code { display: block; margin: 8px 0 12px; padding: 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.22); color: var(--on-dark-70); font-size: 12px; white-space: pre-wrap; }
 .approve .row { display: flex; gap: 8px; }
 .approve button { flex: 1; height: 38px; border-radius: 10px; border: 1px solid var(--on-dark-12); background: transparent; color: var(--on-dark); font: 500 14px var(--sans); }
-.approve button.yes { background: var(--signal); color: var(--ink); border-color: transparent; transition: box-shadow 0.4s var(--ease); }
+.approve button.yes { background: var(--signal); color: var(--graphite); border-color: transparent; transition: box-shadow 0.4s var(--ease); }
 .approve.done button.yes { box-shadow: 0 0 0 4px rgba(246, 201, 14, 0.3); }
 html.js .chat [data-step] { opacity: 0; transform: translateY(14px) scale(0.98); transition: opacity 0.55s var(--ease-out), transform 0.55s var(--ease-out); }
 html.js .chat [data-step].in { opacity: 1; transform: none; }
@@ -134,18 +135,18 @@ html.js .chat [data-step].in { opacity: 1; transform: none; }
 .flow { position: relative; }
 .flow svg { width: 100%; height: auto; overflow: visible; }
 .flow .node rect { fill: var(--white); stroke: var(--ink-12); }
-.flow .node.key rect { fill: var(--ink); stroke: var(--ink); }
+.flow .node.key rect { fill: var(--panel); stroke: var(--panel); }
 .flow .node text { font: 500 15px var(--sans); fill: var(--ink); }
 .flow .node.key text { fill: var(--on-dark); }
 .flow .node .sub { font: 400 12px var(--mono); fill: var(--ink-60); }
 .flow .node.key .sub { fill: var(--on-dark-45); }
 .flow .wire { fill: none; stroke: var(--ink-40); stroke-width: 1.5; }
-.flow .pulse { fill: var(--signal); stroke: var(--ink); stroke-width: 1.5; }
+.flow .pulse { fill: var(--signal); stroke: var(--graphite); stroke-width: 1.5; }
 .flow-mobile { display: none; }
 
 /* --- video ---------------------------------------------------------------------------------- */
 .tour { max-width: 1240px; margin: 0 auto; padding: 0 var(--gutter) 160px; }
-.tour .player { position: relative; border-radius: 24px; overflow: hidden; background: var(--ink); border: 1px solid var(--ink-12); box-shadow: 0 40px 80px -40px rgba(48, 56, 65, 0.55); }
+.tour .player { position: relative; border-radius: 24px; overflow: hidden; background: var(--panel); border: 1px solid var(--ink-12); box-shadow: 0 40px 80px -40px rgba(48, 56, 65, 0.55); }
 .tour video { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
 .tour-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 40px; flex-wrap: wrap; }
 .tour-head .section-title { margin: 0; }
@@ -159,7 +160,7 @@ html.js .chat [data-step].in { opacity: 1; transform: none; }
 @keyframes marquee { to { transform: translateX(-50%); } }
 
 /* --- closing -------------------------------------------------------------------------------- */
-.closing { background: var(--ink); color: var(--on-dark); padding: 160px var(--gutter) 48px; margin-top: 160px; }
+.closing { background: var(--panel); color: var(--on-dark); padding: 160px var(--gutter) 48px; margin-top: 160px; }
 .closing-inner { max-width: 1240px; margin: 0 auto; }
 .closing h2 { margin: 0; font-weight: 400; font-size: clamp(48px, 8vw, 112px); line-height: 0.95; letter-spacing: -0.045em; max-width: 11ch; }
 .closing h2 em { font-style: normal; color: var(--signal); }
@@ -193,10 +194,11 @@ footer a:hover { color: var(--on-dark); }
 .flow-mobile ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .flow-mobile li { position: relative; padding: 14px 16px; border: 1px solid var(--ink-12); border-radius: 14px; background: var(--white); margin-bottom: 22px; }
 .flow-mobile li:not(:last-child)::after { content: ""; position: absolute; left: 28px; bottom: -23px; width: 1.5px; height: 22px; background: var(--ink-40); }
-.flow-mobile li.key { background: var(--ink); color: var(--on-dark); }
+.flow-mobile li.key { background: var(--panel); color: var(--on-dark); }
 .flow-mobile small { display: block; font: 400 12px var(--mono); opacity: 0.78; }
 </style>
 <script>document.documentElement.classList.add("js");</script>
+<script>try{var t=localStorage.getItem("cerebrus-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 
@@ -211,7 +213,10 @@ footer a:hover { color: var(--on-dark); }
     <a href="guide/">Docs</a>
     <a href="https://github.com/ShrinivasanT/Cerebrus">GitHub</a>
   </nav>
-  <a class="btn btn-primary" href="guide/#quick-start">Deploy it <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+  <div class="nav-end">
+    <button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode"><svg class="moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg><svg class="sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+    <a class="btn btn-primary" href="guide/#quick-start">Deploy it <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+  </div>
 </header>
 
 <main>
@@ -494,6 +499,16 @@ body: Shoulder peak torque is 90 Nm…</code>
     track.style.transform = `translate3d(${-x}px,0,0)`;
   });
 })();
+</script>
+<script>
+document.querySelectorAll(".theme-toggle").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var root = document.documentElement;
+    var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem("cerebrus-theme", root.dataset.theme); } catch (e) {}
+  });
+});
 </script>
 </body>
 </html>
