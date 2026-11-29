@@ -5,7 +5,7 @@
 <style>
 /* Layout: single reading column (max 1120px) — header, diagram with detail panel, 2-up flows, 2-up service cards, Composio callout, rules. Layers carry color; the intelligence layer owns the accent; external cloud is warm grey outside a dashed compose boundary. */
 :root{
-  --bg:#f7f7f7; --surface:#ffffff; --surface-2:#fafbfc; --fg:#303841; --muted:#5a6473; --faint:#8a93a1; --line:#dde1e7;
+  --bg:#f7f7f7; --surface:#ffffff; --surface-2:#fafbfc; --fg:#303841; --muted:#5a6473; --faint:#687280; --line:#dde1e7;
   --accent:#2e4750; --accent-ink:#233841; --accent-tint:#fdf4cc;
   --int-line:#8792a2; --int-tint:#eef0f4;
   --edge-line:#b9822f; --edge-tint:#fbf4e8;
@@ -18,7 +18,7 @@
   --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#262c33; --surface:#303841; --surface-2:#2b3239; --fg:#f7f7f7; --muted:#9aa3b1; --faint:#6d7685; --line:#3d4650;
+  --bg:#262c33; --surface:#303841; --surface-2:#2b3239; --fg:#f7f7f7; --muted:#9aa3b1; --faint:#939dab; --line:#3d4650;
   --accent:#f6c90e; --accent-ink:#ffd83d; --accent-tint:#3a3a24;
   --int-line:#6e7a8b; --int-tint:#171b22;
   --edge-line:#cf9a4d; --edge-tint:#211b12;
@@ -30,7 +30,7 @@
   color-scheme:dark;
 }}
 :root[data-theme="dark"]{
-  --bg:#262c33; --surface:#303841; --surface-2:#2b3239; --fg:#f7f7f7; --muted:#9aa3b1; --faint:#6d7685; --line:#3d4650;
+  --bg:#262c33; --surface:#303841; --surface-2:#2b3239; --fg:#f7f7f7; --muted:#9aa3b1; --faint:#939dab; --line:#3d4650;
   --accent:#f6c90e; --accent-ink:#ffd83d; --accent-tint:#3a3a24;
   --int-line:#6e7a8b; --int-tint:#171b22;
   --edge-line:#cf9a4d; --edge-tint:#211b12;
@@ -206,7 +206,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding
 <div class="wrap">
 
 <header>
-  <p><a href="./" style="font-size:14px">← Back to the docs</a></p>
+  <p><a href="./" style="font-size:14px;color:var(--fg)">← Back to the docs</a></p>
   <h1>Cerebrus system architecture</h1>
   <p class="subtitle">Self-hosted enterprise brain with permission-aware retrieval and multi-channel agents</p>
   <div class="tags">
