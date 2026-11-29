@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/media/logo.svg" alt="" width="56" height="56" />
+<img src="docs/media/mark.png" alt="" width="56" height="56" />
 
 # Cerebrus
 

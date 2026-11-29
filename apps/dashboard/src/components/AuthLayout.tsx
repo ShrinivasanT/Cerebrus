@@ -8,9 +8,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
     <div className="auth">
       <aside className="auth-art" aria-hidden="true">
         <div className="brand">
-          <span className="brand-mark">
-            <Icon name="brain" size={18} />
-          </span>
+          <img className="brand-mark" src="/mark.png" alt="" width={32} height={32} />
           Cerebrus
         </div>
         <div>

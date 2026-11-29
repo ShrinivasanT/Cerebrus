@@ -62,9 +62,7 @@ export function Shell() {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-mark">
-            <Icon name="brain" size={18} />
-          </span>
+          <img className="brand-mark" src="/mark.png" alt="" width={32} height={32} />
           <span className="brand-text">
             Cerebrus
             <span className="brand-sub">{isAdmin ? "Admin console" : "Your workspace"}</span>

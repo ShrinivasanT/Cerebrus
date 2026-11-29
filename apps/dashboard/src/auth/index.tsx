@@ -167,7 +167,11 @@ export function useAuth(): AuthState {
 function LoadingScreen() {
   return (
     <div className="loading-screen" role="status" aria-label="Loading">
-      <span className="spinner" />
+      {/* Static mark when the viewer asks for reduced motion; the GIF can't be paused by CSS. */}
+      <picture>
+        <source srcSet="/mark.png" media="(prefers-reduced-motion: reduce)" />
+        <img className="loading-mark" src="/loading.gif" alt="" width={96} height={96} />
+      </picture>
       <span className="muted" style={{ position: "absolute", left: -9999 }}>
         Loading…
       </span>

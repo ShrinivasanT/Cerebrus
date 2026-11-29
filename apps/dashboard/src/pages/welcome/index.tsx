@@ -38,9 +38,7 @@ export default function WelcomePage() {
     <div className="wizard">
       <div className="wizard-top">
         <div className="brand" style={{ padding: 0 }}>
-          <span className="brand-mark">
-            <Icon name="brain" size={18} />
-          </span>
+          <img className="brand-mark" src="/mark.png" alt="" width={32} height={32} />
           Cerebrus
         </div>
         <button type="button" className="ghost sm" onClick={() => void logout()}>

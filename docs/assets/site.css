@@ -105,7 +105,7 @@ code, pre, kbd { font-family: var(--mono); font-size: 0.875em; }
 .on-dark .btn-ghost:hover { border-color: var(--on-dark-45); }
 
 .wordmark { display: inline-flex; align-items: center; gap: 10px; font: 600 17px/1 var(--sans); letter-spacing: -0.02em; text-decoration: none; }
-.wordmark-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--signal); display: grid; place-items: center; color: var(--graphite); flex: none; }
+.wordmark-mark { width: 28px; height: 28px; border-radius: 8px; flex: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
